@@ -1,0 +1,22 @@
+import { Link, Stack } from 'expo-router';
+import React from 'react';
+import { Text, View } from 'react-native';
+
+export default function NotFoundScreen() {
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Not Found' }} />
+      <View className="flex-1 bg-canvas items-center justify-center px-6">
+        <Text className="text-xl font-black text-obsidian">Page not found</Text>
+        <Text className="text-xs text-ash mt-1.5 text-center">
+          This studio route could not be located.
+        </Text>
+        <Link href="/(tabs)/" className="mt-5 bg-obsidian px-6 py-3 rounded-full">
+          <Text className="text-xs font-bold uppercase tracking-wider text-white">
+            Back to Atelier
+          </Text>
+        </Link>
+      </View>
+    </>
+  );
+}
