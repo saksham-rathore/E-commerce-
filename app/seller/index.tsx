@@ -1,0 +1,138 @@
+import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
+import { ArrowLeft, ArrowRight, LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { BrandMark } from '@/components/BrandMark';
+import { apiRequest } from '@/lib/api';
+import { deleteSellerProduct, loginSeller, registerSeller, sellerSession } from '@/lib/seller';
+import { useCatalogStore } from '@/store/useCatalogStore';
+import { formatCurrency } from '@/utils/format';
+
+export default function SellerScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const sellerProducts = useCatalogStore((s) => s.sellerProducts);
+  const refresh = useCatalogStore((s) => s.refresh);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [claimed, setClaimed] = useState(true);
+  const [signedIn, setSignedIn] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [setupKey, setSetupKey] = useState('');
+  const [error, setError] = useState('');
+
+  const load = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const status = await apiRequest<{ claimed: boolean }>('/seller/status');
+      setClaimed(status.claimed);
+      const token = await sellerSession.token();
+      if (token) {
+        try {
+          const me = await apiRequest<{ email: string }>('/seller/me', { token });
+          setEmail(me.email);
+          setSignedIn(true);
+          await refresh();
+        } catch {
+          await sellerSession.clear();
+          setSignedIn(false);
+        }
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not reach the seller server.');
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => { load(); }, []);
+
+  const submit = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const result = claimed
+        ? await loginSeller(email, password)
+        : await registerSeller(email, password, setupKey);
+      await sellerSession.save(result.token);
+      setEmail(result.email);
+      setPassword('');
+      setSetupKey('');
+      setClaimed(true);
+      setSignedIn(true);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not sign in.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const signOut = async () => {
+    await sellerSession.clear();
+    setSignedIn(false);
+  };
+  const remove = (id: string, name: string) => {
+    Alert.alert('Remove product?', `${name} will disappear from the buyer catalog.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: async () => {
+        try {
+          const token = await sellerSession.token();
+          if (!token) throw new Error('Sign in again.');
+          await deleteSellerProduct(id, token);
+          await refresh();
+        } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not remove product.'); }
+      } },
+    ]);
+  };
+
+  return <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
+    <View className="px-5 py-3 border-b border-hairline flex-row items-center justify-between">
+      <AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back"><ArrowLeft size={21} color="#33272A" /></AnimatedPressable>
+      <BrandMark compact />
+      <View style={{ width: 21 }} />
+    </View>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
+      <Text className="text-[10px] font-bold tracking-[2px] text-terracotta">SELLER ACCESS</Text>
+      <Text style={{ fontFamily: 'serif', fontSize: 32, color: '#33272A', marginTop: 4 }}>Seller studio</Text>
+      {loading ? <Text className="mt-8 text-ash">Checking seller access…</Text> : signedIn ? <>
+        <View className="flex-row items-center justify-between border-b border-hairline py-4">
+          <View className="flex-row items-center gap-2"><ShieldCheck size={18} color="#657A67" /><Text className="text-xs text-charcoal">{email}</Text></View>
+          <AnimatedPressable onPress={signOut} className="flex-row items-center gap-1"><LogOut size={15} color="#A66363" /><Text className="text-xs text-terracotta">Sign out</Text></AnimatedPressable>
+        </View>
+        <View className="mt-7 flex-row items-end justify-between">
+          <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'serif', fontSize: 25, color: '#33272A' }}>{sellerProducts.length} products</Text></View>
+        </View>
+        <AnimatedPressable onPress={() => router.push('/seller/product')} className="mt-5 bg-obsidian px-5 py-4 flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2"><Plus size={18} color="#FFF9F1" /><Text className="text-sm font-bold text-white">Add a product</Text></View><ArrowRight size={17} color="#FFF9F1" />
+        </AnimatedPressable>
+        {sellerProducts.length === 0 && <Text className="mt-8 text-sm text-ash leading-6">Your uploaded products will appear here and in the buyer collection.</Text>}
+        <View className="mt-5">
+          {sellerProducts.map((product) => <View key={product.id} className="flex-row gap-4 border-b border-hairline py-4">
+            <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" />
+            <View className="flex-1 justify-between">
+              <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? formatCurrency(product.deliveryCharge) : 'free'}</Text></View>
+              <View className="flex-row gap-6">
+                <AnimatedPressable onPress={() => router.push({ pathname: '/seller/product', params: { id: product.id } })}><Text className="text-xs font-bold text-terracotta">Edit</Text></AnimatedPressable>
+                <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#A66363" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>
+              </View>
+            </View>
+          </View>)}
+        </View>
+      </> : <>
+        <Text className="mt-3 text-sm text-ash leading-6">{claimed ? 'Sign in to manage the collection.' : 'Claim the one available seller account with the setup key stored on your server.'}</Text>
+        <View className="mt-7 gap-4">
+          <View><Text className="text-xs font-bold text-obsidian mb-2">Email</Text><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder="you@example.com" /></View>
+          <View><Text className="text-xs font-bold text-obsidian mb-2">Password</Text><TextInput value={password} onChangeText={setPassword} secureTextEntry className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder={claimed ? 'Your password' : 'At least 12 characters'} /></View>
+          {!claimed && <View><Text className="text-xs font-bold text-obsidian mb-2">One-time setup key</Text><TextInput value={setupKey} onChangeText={setSetupKey} secureTextEntry autoCapitalize="none" className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder="From server/private/setup-key.txt" /></View>}
+          <AnimatedPressable onPress={submit} disabled={busy} className="bg-obsidian px-5 py-4 items-center"><Text className="text-sm font-bold text-white">{busy ? 'Please wait…' : claimed ? 'Sign in' : 'Create seller account'}</Text></AnimatedPressable>
+        </View>
+      </>}
+      {!!error && <View className="mt-5 border-l-2 border-terracotta pl-3"><Text className="text-xs text-terracotta">{error}</Text><AnimatedPressable onPress={load} className="mt-2"><Text className="text-xs font-bold text-obsidian">Retry connection</Text></AnimatedPressable></View>}
+    </ScrollView>
+  </View>;
+}

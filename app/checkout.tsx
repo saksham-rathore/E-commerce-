@@ -15,7 +15,7 @@ import {
   Sparkles,
   Wallet,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -53,6 +53,7 @@ const UPI_APPS = ['GPay', 'PhonePe', 'Paytm', 'BHIM'];
 export default function CheckoutScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const checkoutScroll = useRef<React.ElementRef<typeof ScrollView>>(null);
 
   const bag = useStore((s) => s.bag);
   const appliedPromo = useStore((s) => s.appliedPromo);
@@ -76,7 +77,7 @@ export default function CheckoutScreen() {
   const [isCvvFocused, setIsCvvFocused] = useState(false);
 
   const [selectedUpiApp, setSelectedUpiApp] = useState('GPay');
-  const [upiId, setUpiId] = useState('aarav.mehta@okicici');
+  const [upiId, setUpiId] = useState('');
 
   const [showNewAddress, setShowNewAddress] = useState(false);
   const [newLabel, setNewLabel] = useState('Other');
@@ -84,6 +85,7 @@ export default function CheckoutScreen() {
   const [newPhone, setNewPhone] = useState('');
   const [newStreet, setNewStreet] = useState('');
   const [newCity, setNewCity] = useState('');
+  const [newState, setNewState] = useState('');
   const [newPostal, setNewPostal] = useState('');
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -112,19 +114,19 @@ export default function CheckoutScreen() {
   }));
 
   const handleSaveAddress = () => {
-    if (!newName.trim() || !newStreet.trim() || !newCity.trim()) {
+    if (!newName.trim() || !newStreet.trim() || !newCity.trim() || !newState.trim() || !/^\d{6}$/.test(newPostal.trim()) || !/^\d{10}$/.test(newPhone.replace(/\D/g, ''))) {
       triggerErrorHaptic();
-      setErrorMsg('Please complete name, street address, and city.');
+      setErrorMsg('Add your name, street, city, state, 10-digit phone and 6-digit PIN.');
       return;
     }
     addAddress({
       label: newLabel || 'Home',
       fullName: newName.trim(),
-      phone: newPhone.trim() || '+91 98204 51190',
+      phone: newPhone.trim(),
       street: newStreet.trim(),
       city: newCity.trim(),
-      state: 'KA',
-      postalCode: newPostal.trim() || '560001',
+      state: newState.trim(),
+      postalCode: newPostal.trim(),
     });
     setShowNewAddress(false);
     setErrorMsg(null);
@@ -133,10 +135,18 @@ export default function CheckoutScreen() {
 
   const handleCompletePayment = () => {
     if (bag.length === 0) return;
+    if (!addresses.some((address) => address.id === selectedAddressId)) {
+      setShowNewAddress(true);
+      setErrorMsg('Add a delivery address before placing your order.');
+      triggerErrorHaptic();
+      checkoutScroll.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
 
     if (paymentMethod === 'card') {
       const digits = card.cardNumber.replace(/\D/g, '');
-      if (digits.length < 13 || !card.cardHolder.trim() || card.expiry.length < 4 || card.cvv.length < 3) {
+      const validExpiry = /^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expiry);
+      if (digits.length < 13 || !card.cardHolder.trim() || !validExpiry || card.cvv.length < 3) {
         triggerErrorHaptic();
         setErrorMsg('Please fill in valid card number, holder name, expiry, and CVV.');
         return;
@@ -182,10 +192,10 @@ export default function CheckoutScreen() {
           </View>
         </Animated.View>
         <Text className="text-xl font-black text-white tracking-tight text-center">
-          Authorizing Payment
+          Placing your order
         </Text>
         <Text className="text-xs text-white/65 text-center mt-2 leading-5">
-          Encrypting transaction and reserving your studio garments...
+          Preparing your SS girls collections order...
         </Text>
       </View>
     );
@@ -204,7 +214,7 @@ export default function CheckoutScreen() {
             className="items-center pt-6 pb-5"
           >
             <View className="w-20 h-20 rounded-full bg-sage/15 items-center justify-center mb-4 border border-sage/30">
-              <CheckCircle2 size={44} color="#3D6B58" strokeWidth={2.2} />
+              <CheckCircle2 size={44} color="#657A67" strokeWidth={2.2} />
             </View>
             <Text className="text-[11px] font-bold tracking-[2.4px] text-sage uppercase">
               ORDER CONFIRMED
@@ -219,11 +229,11 @@ export default function CheckoutScreen() {
 
           <Animated.View
             entering={FadeInDown.delay(140).springify()}
-            className="bg-surface rounded-3xl p-5 border border-hairline gap-3"
+            className="bg-surface rounded-sm p-5 border border-hairline gap-3"
           >
             <View className="flex-row items-center justify-between">
               <View className="flex-row items-center gap-2">
-                <PackageCheck size={18} color="#0E0E10" />
+                <PackageCheck size={18} color="#33272A" />
                 <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian">
                   Dispatch Receipt
                 </Text>
@@ -295,7 +305,7 @@ export default function CheckoutScreen() {
           </AnimatedPressable>
           <AnimatedPressable
             haptic
-            onPress={() => router.replace('/(tabs)/')}
+            onPress={() => router.replace('/(tabs)')}
             className="h-13 py-3.5 rounded-full bg-surface border border-hairline items-center justify-center"
           >
             <Text className="text-xs font-bold uppercase tracking-widest text-obsidian">
@@ -322,12 +332,12 @@ export default function CheckoutScreen() {
           onPress={() => router.back()}
           className="w-10 h-10 rounded-full bg-surface-muted items-center justify-center"
         >
-          <ArrowLeft size={18} color="#0E0E10" />
+          <ArrowLeft size={18} color="#33272A" />
         </AnimatedPressable>
 
         <View className="items-center">
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
-            SECURE CHECKOUT
+            DEMO CHECKOUT
           </Text>
           <Text className="text-base font-black text-obsidian">
             Payment & Delivery
@@ -335,19 +345,21 @@ export default function CheckoutScreen() {
         </View>
 
         <View className="w-10 h-10 rounded-full bg-sage/10 items-center justify-center">
-          <ShieldCheck size={18} color="#3D6B58" />
+          <ShieldCheck size={18} color="#657A67" />
         </View>
       </View>
 
       <ScrollView
+        ref={checkoutScroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 20, paddingBottom: 140 }}
       >
         {/* 1. Delivery Address */}
         <Animated.View entering={FadeInDown.duration(320)} className="mb-5">
+          {errorMsg && <Text className="text-xs font-semibold text-terracotta mb-3">{errorMsg}</Text>}
           <View className="flex-row items-center justify-between mb-3">
             <View className="flex-row items-center gap-2">
-              <MapPin size={16} color="#C85A32" />
+              <MapPin size={16} color="#A66363" />
               <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian">
                 1. Delivery Address
               </Text>
@@ -357,7 +369,7 @@ export default function CheckoutScreen() {
               onPress={() => setShowNewAddress((v) => !v)}
               className="flex-row items-center gap-1"
             >
-              <Plus size={14} color="#C85A32" />
+              <Plus size={14} color="#A66363" />
               <Text className="text-xs font-bold text-terracotta">
                 {showNewAddress ? 'Cancel' : 'Add New'}
               </Text>
@@ -367,12 +379,12 @@ export default function CheckoutScreen() {
           {showNewAddress && (
             <Animated.View
               entering={FadeIn.duration(220)}
-              className="bg-surface rounded-3xl p-4 border border-hairline mb-3 gap-2.5"
+              className="bg-surface rounded-sm p-4 border border-hairline mb-3 gap-2.5"
             >
               <TextInput
                 value={newLabel}
                 onChangeText={setNewLabel}
-                placeholder="Label (Home, Studio, Office)"
+                placeholder="Label (Home, Work, Other)"
                 placeholderTextColor="#9A98A0"
                 className="bg-surface-muted rounded-xl px-3.5 py-2.5 text-xs font-semibold text-obsidian"
               />
@@ -415,6 +427,13 @@ export default function CheckoutScreen() {
                   className="w-28 bg-surface-muted rounded-xl px-3.5 py-2.5 text-xs font-semibold text-obsidian"
                 />
               </View>
+              <TextInput
+                value={newState}
+                onChangeText={setNewState}
+                placeholder="State"
+                placeholderTextColor="#9A98A0"
+                className="bg-surface-muted rounded-xl px-3.5 py-2.5 text-xs font-semibold text-obsidian"
+              />
               <AnimatedPressable
                 haptic
                 onPress={handleSaveAddress}
@@ -439,7 +458,7 @@ export default function CheckoutScreen() {
                   key={addr.id}
                   haptic
                   onPress={() => selectAddress(addr.id)}
-                  className={`w-[240px] rounded-3xl p-4 border ${
+                  className={`w-[240px] rounded-sm p-4 border ${
                     selected
                       ? 'bg-obsidian border-obsidian'
                       : 'bg-surface border-hairline'
@@ -480,6 +499,7 @@ export default function CheckoutScreen() {
               );
             })}
           </ScrollView>
+          {addresses.length === 0 && <Text className="text-xs text-ash mt-2">Add an address to continue.</Text>}
         </Animated.View>
 
         {/* 2. Payment Method Section */}
@@ -489,7 +509,7 @@ export default function CheckoutScreen() {
           className="mb-5"
         >
           <View className="flex-row items-center gap-2 mb-3">
-            <Wallet size={16} color="#C85A32" />
+            <Wallet size={16} color="#A66363" />
             <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian">
               2. Payment Method
             </Text>
@@ -500,13 +520,13 @@ export default function CheckoutScreen() {
             <AnimatedPressable
               haptic
               onPress={() => setPaymentMethod('gpay')}
-              className={`bg-surface rounded-3xl p-4 border ${
+              className={`bg-surface rounded-sm p-4 border ${
                 paymentMethod === 'gpay' ? 'border-obsidian border-2' : 'border-hairline'
               }`}
             >
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-2xl bg-obsidian items-center justify-center">
+                  <View className="w-10 h-10 rounded-sm bg-obsidian items-center justify-center">
                     <Sparkles size={18} color="#FFFFFF" />
                   </View>
                   <View>
@@ -521,7 +541,7 @@ export default function CheckoutScreen() {
                       </View>
                     </View>
                     <Text className="text-[11px] text-ash mt-0.5">
-                      Express checkout · aarav.mehta@gmail.com
+                      Express checkout · choose your payment method
                     </Text>
                   </View>
                 </View>
@@ -541,7 +561,7 @@ export default function CheckoutScreen() {
             {/* Option B: Credit / Debit Card with 3D Flip Preview */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className={`bg-surface rounded-3xl p-4 border ${
+              className={`bg-surface rounded-sm p-4 border ${
                 paymentMethod === 'card' ? 'border-obsidian border-2' : 'border-hairline'
               }`}
             >
@@ -551,8 +571,8 @@ export default function CheckoutScreen() {
                 className="flex-row items-center justify-between"
               >
                 <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-2xl bg-surface-muted items-center justify-center">
-                    <CreditCard size={18} color="#0E0E10" />
+                  <View className="w-10 h-10 rounded-sm bg-surface-muted items-center justify-center">
+                    <CreditCard size={18} color="#33272A" />
                   </View>
                   <View>
                     <Text className="text-sm font-extrabold text-obsidian">
@@ -592,7 +612,7 @@ export default function CheckoutScreen() {
                     maxLength={19}
                     placeholder="Card Number (e.g. 4532 8910 2231 4829)"
                     placeholderTextColor="#9A98A0"
-                    className="bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                    className="bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                   />
 
                   <TextInput
@@ -604,7 +624,7 @@ export default function CheckoutScreen() {
                     autoCapitalize="characters"
                     placeholder="Cardholder Name"
                     placeholderTextColor="#9A98A0"
-                    className="bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                    className="bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                   />
 
                   <View className="flex-row gap-2.5">
@@ -621,7 +641,7 @@ export default function CheckoutScreen() {
                       maxLength={5}
                       placeholder="MM/YY"
                       placeholderTextColor="#9A98A0"
-                      className="flex-1 bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                      className="flex-1 bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                     />
                     <TextInput
                       value={card.cvv}
@@ -638,7 +658,7 @@ export default function CheckoutScreen() {
                       secureTextEntry
                       placeholder="CVV"
                       placeholderTextColor="#9A98A0"
-                      className="flex-1 bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                      className="flex-1 bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                     />
                   </View>
                 </Animated.View>
@@ -648,7 +668,7 @@ export default function CheckoutScreen() {
             {/* Option C: UPI / Instant Bank */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className={`bg-surface rounded-3xl p-4 border ${
+              className={`bg-surface rounded-sm p-4 border ${
                 paymentMethod === 'upi' ? 'border-obsidian border-2' : 'border-hairline'
               }`}
             >
@@ -658,8 +678,8 @@ export default function CheckoutScreen() {
                 className="flex-row items-center justify-between"
               >
                 <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-2xl bg-surface-muted items-center justify-center">
-                    <Smartphone size={18} color="#0E0E10" />
+                  <View className="w-10 h-10 rounded-sm bg-surface-muted items-center justify-center">
+                    <Smartphone size={18} color="#33272A" />
                   </View>
                   <View>
                     <Text className="text-sm font-extrabold text-obsidian">
@@ -715,7 +735,7 @@ export default function CheckoutScreen() {
                     autoCapitalize="none"
                     placeholder="Enter UPI ID (e.g. user@okhdfcbank)"
                     placeholderTextColor="#9A98A0"
-                    className="bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                    className="bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                   />
                 </Animated.View>
               )}
@@ -725,14 +745,14 @@ export default function CheckoutScreen() {
             <AnimatedPressable
               haptic
               onPress={() => setPaymentMethod('cod')}
-              className={`bg-surface rounded-3xl p-4 border ${
+              className={`bg-surface rounded-sm p-4 border ${
                 paymentMethod === 'cod' ? 'border-obsidian border-2' : 'border-hairline'
               }`}
             >
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-2xl bg-surface-muted items-center justify-center">
-                    <Banknote size={18} color="#0E0E10" />
+                  <View className="w-10 h-10 rounded-sm bg-surface-muted items-center justify-center">
+                    <Banknote size={18} color="#33272A" />
                   </View>
                   <View>
                     <Text className="text-sm font-extrabold text-obsidian">
@@ -759,7 +779,7 @@ export default function CheckoutScreen() {
         </Animated.View>
 
         {/* 3. Order Summary */}
-        <View className="bg-surface rounded-3xl p-4 border border-hairline gap-2">
+        <View className="bg-surface rounded-sm p-4 border border-hairline gap-2">
           <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian mb-1">
             3. Order Summary ({totals.itemCount} items)
           </Text>
@@ -785,12 +805,6 @@ export default function CheckoutScreen() {
                 : formatCurrencyExact(totals.shippingFee)}
             </Text>
           </View>
-          <View className="flex-row justify-between">
-            <Text className="text-xs text-ash">Estimated Tax</Text>
-            <Text className="text-xs font-bold text-obsidian">
-              {formatCurrencyExact(totals.tax)}
-            </Text>
-          </View>
           <View className="h-[1px] bg-hairline my-1" />
           <View className="flex-row justify-between items-center">
             <Text className="text-sm font-black text-obsidian">Total Payable</Text>
@@ -803,7 +817,7 @@ export default function CheckoutScreen() {
         {errorMsg && (
           <Animated.View
             entering={FadeIn.duration(200)}
-            className="mt-3 bg-terracotta/15 border border-terracotta/40 rounded-2xl px-4 py-3"
+            className="mt-3 bg-terracotta/15 border border-terracotta/40 rounded-sm px-4 py-3"
           >
             <Text className="text-xs font-bold text-terracotta">{errorMsg}</Text>
           </Animated.View>
@@ -818,13 +832,13 @@ export default function CheckoutScreen() {
         <AnimatedPressable
           haptic
           onPress={handleCompletePayment}
-          className="h-14 rounded-full bg-obsidian flex-row items-center justify-center gap-2.5 shadow-lg"
+          className="h-14 bg-obsidian flex-row items-center justify-center gap-2.5"
         >
           <Lock size={16} color="#FFFFFF" />
           <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
             {paymentMethod === 'cod'
               ? `Place Order · ${formatCurrencyExact(totals.total)}`
-              : `Pay ${formatCurrencyExact(totals.total)} Now`}
+              : `Place Demo Order · ${formatCurrencyExact(totals.total)}`}
           </Text>
         </AnimatedPressable>
       </View>

@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { DEFAULT_ADDRESSES, PRODUCTS, PROMO_CODES } from '@/data/catalog';
+import { DEFAULT_ADDRESSES, PROMO_CODES } from '@/data/catalog';
+import { formatCurrency } from '@/utils/format';
 import {
   BagItem,
   OrderRecord,
@@ -13,10 +14,10 @@ import {
   ShippingAddress,
 } from '@/types/store';
 
-export const FREE_SHIPPING_THRESHOLD = 200;
-export const STANDARD_SHIPPING_FEE = 12;
-export const EXPRESS_SHIPPING_FEE = 24;
-export const TAX_RATE = 0.08;
+export const FREE_SHIPPING_THRESHOLD = 1999;
+export const STANDARD_SHIPPING_FEE = 99;
+export const EXPRESS_SHIPPING_FEE = 99;
+export const TAX_RATE = 0;
 
 interface StoreState {
   bag: BagItem[];
@@ -68,11 +69,13 @@ export function calculateBagTotals(
   let shippingFee = 0;
   if (subtotal > 0) {
     if (expressShipping) {
-      shippingFee = appliedPromo?.type === 'shipping' ? 0 : EXPRESS_SHIPPING_FEE;
+      shippingFee = appliedPromo?.type === 'shipping' || subtotal >= FREE_SHIPPING_THRESHOLD
+        ? 0
+        : bag.reduce((sum, item) => sum + (item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity, 0) + EXPRESS_SHIPPING_FEE;
     } else if (appliedPromo?.type === 'shipping' || subtotal >= FREE_SHIPPING_THRESHOLD) {
       shippingFee = 0;
     } else {
-      shippingFee = STANDARD_SHIPPING_FEE;
+      shippingFee = bag.reduce((sum, item) => sum + (item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity, 0);
     }
   }
 
@@ -94,30 +97,23 @@ export function calculateBagTotals(
   };
 }
 
-const seedProduct = PRODUCTS[1]; // 500gsm Studio Boxy Hoodie
+// Drop a minimum-spend promo when the bag no longer qualifies.
+const keepPromoIfEligible = (bag: BagItem[], promo: PromoCode | null): PromoCode | null => {
+  if (!promo?.minSubtotal) return promo;
+  const subtotal = bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return subtotal >= promo.minSubtotal ? promo : null;
+};
 
 export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
-      bag: [
-        {
-          key: `${seedProduct.id}__M__${seedProduct.colors[0].name}`,
-          productId: seedProduct.id,
-          name: seedProduct.name,
-          subtitle: seedProduct.subtitle,
-          price: seedProduct.price,
-          image: seedProduct.images[0],
-          size: 'M',
-          color: seedProduct.colors[0],
-          quantity: 1,
-        },
-      ],
-      wishlist: ['kova-wool-overcoat', 'kova-merino-knit'],
-      recentlyViewed: ['kova-wool-overcoat', 'kova-cropped-bomber'],
+      bag: [],
+      wishlist: [],
+      recentlyViewed: [],
       appliedPromo: null,
       expressShipping: false,
       addresses: DEFAULT_ADDRESSES,
-      selectedAddressId: DEFAULT_ADDRESSES[0].id,
+      selectedAddressId: '',
       orders: [],
 
       addToBag: (product, size, color, quantity = 1) => {
@@ -137,6 +133,7 @@ export const useStore = create<StoreState>()(
             name: product.name,
             subtitle: product.subtitle,
             price: product.price,
+            deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE,
             image: product.images[0],
             size,
             color,
@@ -147,9 +144,10 @@ export const useStore = create<StoreState>()(
       },
 
       removeFromBag: (key) => {
-        set((state) => ({
-          bag: state.bag.filter((item) => item.key !== key),
-        }));
+        set((state) => {
+          const updated = state.bag.filter((item) => item.key !== key);
+          return { bag: updated, appliedPromo: keepPromoIfEligible(updated, state.appliedPromo) };
+        });
       },
 
       updateQuantity: (key, delta) => {
@@ -159,7 +157,7 @@ export const useStore = create<StoreState>()(
               item.key === key ? { ...item, quantity: item.quantity + delta } : item
             )
             .filter((item) => item.quantity > 0);
-          return { bag: updated };
+          return { bag: updated, appliedPromo: keepPromoIfEligible(updated, state.appliedPromo) };
         });
       },
 
@@ -192,13 +190,13 @@ export const useStore = create<StoreState>()(
         }
         const promo = PROMO_CODES.find((p) => p.code === code);
         if (!promo) {
-          return { ok: false, message: 'Invalid code. Try KOVA15, FIRSTDROP, or FREESHIP.' };
+          return { ok: false, message: 'Invalid code. Try SS15, FIRSTEDIT, or FREESHIP.' };
         }
         const subtotal = get().bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
         if (promo.minSubtotal && subtotal < promo.minSubtotal) {
           return {
             ok: false,
-            message: `Requires a minimum subtotal of $${promo.minSubtotal}.`,
+            message: `Requires a minimum subtotal of ${formatCurrency(promo.minSubtotal)}.`,
           };
         }
         set({ appliedPromo: promo });
@@ -233,10 +231,10 @@ export const useStore = create<StoreState>()(
         const address =
           state.addresses.find((a) => a.id === state.selectedAddressId) ?? state.addresses[0];
 
-        const orderId = `KV-${Math.floor(100000 + Math.random() * 900000)}`;
+        const orderId = `SS-${Math.floor(100000 + Math.random() * 900000)}`;
         const deliveryDays = state.expressShipping ? 2 : 5;
         const deliveryDate = new Date(Date.now() + deliveryDays * 86400000);
-        const estimatedDelivery = deliveryDate.toLocaleDateString('en-US', {
+        const estimatedDelivery = deliveryDate.toLocaleDateString('en-IN', {
           weekday: 'short',
           month: 'short',
           day: 'numeric',
@@ -268,7 +266,7 @@ export const useStore = create<StoreState>()(
       },
     }),
     {
-      name: 'kova-studio-store-v1',
+      name: 'ss-girls-collections-v1',
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

@@ -26,7 +26,7 @@ export default function OrdersScreen() {
           onPress={() => router.back()}
           className="w-10 h-10 rounded-full bg-surface-muted items-center justify-center"
         >
-          <ArrowLeft size={18} color="#0E0E10" />
+          <ArrowLeft size={18} color="#33272A" />
         </AnimatedPressable>
 
         <View className="items-center">
@@ -46,10 +46,10 @@ export default function OrdersScreen() {
         {orders.length === 0 ? (
           <Animated.View
             entering={FadeInDown.duration(320)}
-            className="bg-surface rounded-3xl p-8 border border-hairline items-center mt-4"
+            className="bg-surface rounded-sm p-8 border border-hairline items-center mt-4"
           >
             <View className="w-14 h-14 rounded-full bg-surface-muted items-center justify-center mb-3">
-              <Package size={24} color="#0E0E10" />
+              <Package size={24} color="#33272A" />
             </View>
             <Text className="text-base font-black text-obsidian">No orders yet</Text>
             <Text className="text-xs text-ash text-center mt-1.5 leading-5">
@@ -57,7 +57,7 @@ export default function OrdersScreen() {
             </Text>
             <AnimatedPressable
               haptic
-              onPress={() => router.replace('/(tabs)/')}
+              onPress={() => router.replace('/(tabs)')}
               className="mt-5 bg-obsidian px-6 py-3 rounded-full flex-row items-center gap-2"
             >
               <Sparkles size={14} color="#FFFFFF" />
@@ -71,11 +71,11 @@ export default function OrdersScreen() {
             <Animated.View
               key={order.id}
               entering={FadeInDown.delay(idx * 60).springify()}
-              className="bg-surface rounded-3xl p-4 border border-hairline gap-3"
+              className="bg-surface rounded-sm p-4 border border-hairline gap-3"
             >
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2">
-                  <PackageCheck size={17} color="#3D6B58" />
+                  <PackageCheck size={17} color="#657A67" />
                   <Text className="text-sm font-black text-obsidian">{order.id}</Text>
                 </View>
                 <View className="bg-sage/15 px-3 py-1 rounded-full">

@@ -9,11 +9,11 @@ export default function NotFoundScreen() {
       <View className="flex-1 bg-canvas items-center justify-center px-6">
         <Text className="text-xl font-black text-obsidian">Page not found</Text>
         <Text className="text-xs text-ash mt-1.5 text-center">
-          This studio route could not be located.
+          We could not find that page.
         </Text>
-        <Link href="/(tabs)/" className="mt-5 bg-obsidian px-6 py-3 rounded-full">
+        <Link href="/(tabs)" className="mt-5 bg-obsidian px-6 py-3 rounded-full">
           <Text className="text-xs font-bold uppercase tracking-wider text-white">
-            Back to Atelier
+            Back to shop
           </Text>
         </Link>
       </View>

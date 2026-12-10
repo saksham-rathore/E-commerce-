@@ -1,29 +1,30 @@
-# KOVA Studio — React Native Clothing E-Commerce (Android)
+# SS girls collections
 
-An editorial clothing e-commerce mobile app built with **Expo (React Native)**, **Expo Router**, **NativeWind (Tailwind CSS)**, **React Native Reanimated 4**, **React Native Gesture Handler**, **Lucide Icons**, and **Zustand + AsyncStorage**.
+Android-first clothing storefront built with Expo, React Native, Expo Router, NativeWind, Reanimated, and Zustand.
 
-## Features
-
-- **Editorial Atelier Home (`app/(tabs)/index.tsx`)**: Parallax scroll-animated hero lookbook carousel, floating sticky header, promo ticker (`KOVA15`), curated Signature Drops strip, category filter pills, and staggered 2-column garment grid with 1-tap quick add & spring wishlist heart animations.
-- **Discover & Wishlist (`app/(tabs)/discover.tsx`)**: Real-time search across garments, trending search chips, category filters, sorting (`Featured`, `Price Low–High`, `Price High–Low`, `Top Rated`), and a live Saved Wardrobe toggle.
-- **Product Detail (`app/product/[id].tsx`)**: Swipeable multi-photo gallery, colorway swatches, size selector with interactive Size Guide modal, expandable Fabric & Craftsmanship accordion, and animated Add to Bag bar with floating toast notification.
-- **Shopping Bag (`app/(tabs)/bag.tsx`)**: Animated free-shipping progress bar (`$200` threshold), swipe-left-to-remove gesture cards (`SwipeableBagItem`), haptic quantity steppers, Standard vs. Express courier speed toggle, and interactive promo codes (`KOVA15`, `FIRSTDROP`, `FREESHIP`).
-- **Payment & Checkout (`app/checkout.tsx`)**: Address selector with inline New Address drawer, **Google Pay** (1-tap Android), **Credit/Debit Card** with an interactive 3D-flipping card preview (`PaymentCardPreview`), **UPI / Instant Bank** (`GPay`, `PhonePe`, `Paytm`, `BHIM`), **Pay on Delivery**, pulsing payment authorization state, and animated order confirmation receipt.
-- **Account & Order History (`app/(tabs)/profile.tsx`, `app/orders.tsx`)**: Persistent order tracking receipts, saved addresses, promo vault, and wishlist preview.
-
-## Getting Started
+## Run locally
 
 ```bash
-npm install
+npm ci
+npm run api
+# in a second terminal
 npm start
 ```
 
-Press **`a`** in the Expo CLI terminal to launch on an Android Emulator, or scan the QR code using **Expo Go** on your Android device.
+To view the Android-sized storefront on the laptop, run `npm run web -- --port 8083` in another terminal and open `http://localhost:8083`. Keep the API terminal open for seller products.
 
-## Tech Stack
+The API creates `server/private/setup-key.txt` on first start. Open **Account → Seller studio**, enter that key, and create the only seller account with a password of at least 12 characters. The seller can then upload photos, publish products, edit listings, and remove listings. Buyer screens show published products when the API is reachable.
 
-- **Framework**: Expo SDK 58 / React Native 0.88 / Expo Router
-- **Styling**: NativeWind v4 + Tailwind CSS v3
-- **Animations & Gestures**: `react-native-reanimated`, `react-native-gesture-handler`, `expo-haptics`
-- **State & Persistence**: Zustand + `@react-native-async-storage/async-storage`
-- **UI & Media**: `lucide-react-native`, `expo-image`, `expo-linear-gradient`
+For Expo Go on a phone, connect the phone and computer to the same network. If Expo cannot determine the API address, put `EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_IP:4000` in an ignored `.env.local` file and reload Expo Go. This is a local development server. A public deployment needs HTTPS and persistent storage.
+
+## Storefront
+
+- Editorial home with a three-colour SVG SS monogram, two collection stories, featured pieces, and a filterable catalog.
+- Shop by Girls, Women, Men, Boys, or Kids. Prices and delivery charges are displayed in Indian rupees.
+- Search, category filtering, sorting, saved pieces, product galleries, size and colour selection.
+- Bag with quantity controls, swipe removal, delivery choices, promo codes (`SS15`, `FIRSTEDIT`, `FREESHIP`), and a WhatsApp order button.
+- The seller sets each product's description and delivery charge. Product pages show the 3-day return window. Buy now opens a prefilled WhatsApp message to +91 79993 31647 with the selected product, size, colour, price, delivery charge, and total. The buyer taps Send in WhatsApp.
+- Local persistence with AsyncStorage. Checkout and order confirmation are a **frontend demonstration**; payment methods do not connect to a payment provider or charge a customer.
+- One seller account is enforced by the API. Passwords are hashed on the server, seller actions require a signed session, and the app keeps that session in SecureStore. The setup key, account record, and uploaded images stay under the ignored `server/private/` directory.
+
+Product photography loads from Unsplash and requires a network connection. Images, product descriptions, prices, and shipping thresholds are illustrative demonstration data.

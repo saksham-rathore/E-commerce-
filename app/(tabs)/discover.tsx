@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowDownUp, Heart, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
@@ -7,22 +7,29 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { CategoryPills } from '@/components/CategoryPills';
+import { DepartmentTabs, DepartmentFilter } from '@/components/DepartmentTabs';
 import { ProductCard } from '@/components/ProductCard';
-import { CATEGORIES, PRODUCTS } from '@/data/catalog';
+import { CATEGORIES } from '@/data/catalog';
+import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
 import { useToastStore } from '@/store/useToastStore';
 import { Product, ProductCategory } from '@/types/store';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
 
-const TRENDING_TERMS = ['Overcoat', '500gsm', 'Merino', 'Selvedge', 'Leather'];
+const TRENDING_TERMS = ['Trench', 'Poncho', 'Denim', 'Bag'];
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const { category } = useLocalSearchParams<{ category?: ProductCategory }>();
 
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('All');
+  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>(category && CATEGORIES.includes(category) ? category : 'All');
+  const [selectedDepartment, setSelectedDepartment] = useState<DepartmentFilter>('All');
+  React.useEffect(() => {
+    if (category && CATEGORIES.includes(category)) setSelectedCategory(category);
+  }, [category]);
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [viewTab, setViewTab] = useState<'catalog' | 'saved'>('catalog');
 
@@ -30,6 +37,7 @@ export default function DiscoverScreen() {
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const addToBag = useStore((s) => s.addToBag);
   const showToast = useToastStore((s) => s.showToast);
+  const products = useCatalogStore((s) => s.products);
 
   const cycleSort = () => {
     const order: SortOption[] = ['featured', 'price-asc', 'price-desc', 'rating'];
@@ -47,13 +55,14 @@ export default function DiscoverScreen() {
   const results = useMemo(() => {
     const base =
       viewTab === 'saved'
-        ? PRODUCTS.filter((p) => wishlist.includes(p.id))
-        : PRODUCTS;
+        ? products.filter((p) => wishlist.includes(p.id))
+        : products;
 
     const filtered = base.filter((p) => {
       const catMatch =
         selectedCategory === 'All' || p.category === selectedCategory;
       if (!catMatch) return false;
+      if (selectedDepartment !== 'All' && (p.department || 'Girls') !== selectedDepartment) return false;
       const q = query.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -70,7 +79,7 @@ export default function DiscoverScreen() {
       if (sortBy === 'rating') return b.rating - a.rating;
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     });
-  }, [viewTab, wishlist, selectedCategory, query, sortBy]);
+  }, [viewTab, wishlist, selectedCategory, selectedDepartment, query, sortBy, products]);
 
   const rows = useMemo(() => {
     const pairs: Product[][] = [];
@@ -97,24 +106,22 @@ export default function DiscoverScreen() {
       <View className="px-5 pb-3 flex-row items-center justify-between">
         <View>
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
-            CURATED ARCHIVE
+            THE COLLECTION
           </Text>
-          <Text className="text-[26px] font-black text-obsidian tracking-tight">
-            Discover
+          <Text style={{ fontFamily: 'serif', fontSize: 30, color: '#33272A' }}>
+            Explore the edit
           </Text>
         </View>
 
-        <View className="flex-row bg-surface-muted p-1 rounded-full border border-hairline">
+        <View className="flex-row border-b border-hairline">
           <AnimatedPressable
             haptic
             onPress={() => setViewTab('catalog')}
-            className={`px-3.5 py-1.5 rounded-full ${
-              viewTab === 'catalog' ? 'bg-obsidian' : 'bg-transparent'
-            }`}
+            className={`px-2.5 py-2 border-b-2 ${viewTab === 'catalog' ? 'border-terracotta' : 'border-transparent'}`}
           >
             <Text
               className={`text-xs font-bold ${
-                viewTab === 'catalog' ? 'text-white' : 'text-ash'
+                viewTab === 'catalog' ? 'text-obsidian' : 'text-ash'
               }`}
             >
               Catalog
@@ -124,18 +131,16 @@ export default function DiscoverScreen() {
           <AnimatedPressable
             haptic
             onPress={() => setViewTab('saved')}
-            className={`px-3.5 py-1.5 rounded-full flex-row items-center gap-1 ${
-              viewTab === 'saved' ? 'bg-obsidian' : 'bg-transparent'
-            }`}
+            className={`px-2.5 py-2 border-b-2 flex-row items-center gap-1 ${viewTab === 'saved' ? 'border-terracotta' : 'border-transparent'}`}
           >
             <Heart
               size={12}
-              color={viewTab === 'saved' ? '#C85A32' : '#6F6E75'}
-              fill={viewTab === 'saved' ? '#C85A32' : 'transparent'}
+              color={viewTab === 'saved' ? '#A66363' : '#7B7070'}
+              fill={viewTab === 'saved' ? '#A66363' : 'transparent'}
             />
             <Text
               className={`text-xs font-bold ${
-                viewTab === 'saved' ? 'text-white' : 'text-ash'
+                viewTab === 'saved' ? 'text-obsidian' : 'text-ash'
               }`}
             >
               Saved ({wishlist.length})
@@ -146,12 +151,12 @@ export default function DiscoverScreen() {
 
       {/* Search Bar */}
       <View className="px-5 mb-3">
-        <View className="flex-row items-center bg-surface rounded-2xl px-4 py-3 border border-hairline">
-          <Search size={18} color="#6F6E75" />
+        <View className="flex-row items-center bg-surface px-4 py-3 border-b border-hairline">
+          <Search size={18} color="#7B7070" />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search wool coats, hoodies, denim..."
+            placeholder="Search pieces, colours, details..."
             placeholderTextColor="#9A98A0"
             className="flex-1 ml-2.5 text-[14px] text-obsidian font-medium"
           />
@@ -174,7 +179,7 @@ export default function DiscoverScreen() {
             contentContainerStyle={{ gap: 6, paddingTop: 10 }}
           >
             <View className="flex-row items-center mr-1">
-              <SlidersHorizontal size={12} color="#6F6E75" />
+              <SlidersHorizontal size={12} color="#7B7070" />
               <Text className="text-[11px] font-semibold text-ash ml-1">Trending:</Text>
             </View>
             {TRENDING_TERMS.map((term) => (
@@ -182,7 +187,7 @@ export default function DiscoverScreen() {
                 key={term}
                 haptic
                 onPress={() => setQuery(term)}
-                className="bg-surface-muted px-3 py-1 rounded-full border border-hairline"
+                className="px-2 py-1 border-b border-hairline"
               >
                 <Text className="text-[11px] font-semibold text-charcoal">{term}</Text>
               </AnimatedPressable>
@@ -193,6 +198,7 @@ export default function DiscoverScreen() {
 
       {/* Categories & Sort */}
       <View className="mb-3">
+        <DepartmentTabs selected={selectedDepartment} onSelect={setSelectedDepartment} />
         <CategoryPills
           categories={CATEGORIES}
           selected={selectedCategory}
@@ -206,9 +212,9 @@ export default function DiscoverScreen() {
           <AnimatedPressable
             haptic
             onPress={cycleSort}
-            className="flex-row items-center gap-1.5 bg-surface px-3 py-1.5 rounded-full border border-hairline"
+            className="flex-row items-center gap-1.5 px-2 py-1.5 border-b border-hairline"
           >
-            <ArrowDownUp size={12} color="#0E0E10" />
+            <ArrowDownUp size={12} color="#33272A" />
             <Text className="text-[11px] font-bold text-obsidian">
               {sortLabel[sortBy]}
             </Text>
@@ -224,13 +230,13 @@ export default function DiscoverScreen() {
         {rows.length === 0 ? (
           <Animated.View
             entering={FadeInDown.duration(350)}
-            className="items-center justify-center py-16 px-6 bg-surface rounded-3xl border border-hairline mt-2"
+            className="items-center justify-center py-16 px-6 border-t border-hairline mt-2"
           >
             <View className="w-14 h-14 rounded-full bg-surface-muted items-center justify-center mb-3">
               {viewTab === 'saved' ? (
-                <Heart size={24} color="#C85A32" />
+                <Heart size={24} color="#A66363" />
               ) : (
-                <Search size={24} color="#6F6E75" />
+                <Search size={24} color="#7B7070" />
               )}
             </View>
             <Text className="text-base font-bold text-obsidian text-center">

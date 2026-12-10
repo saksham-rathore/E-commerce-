@@ -79,7 +79,7 @@ export function SwipeableBagItem({
       className="relative mb-3"
     >
       {/* Underlying delete reveal */}
-      <View className="absolute inset-0 rounded-3xl bg-terracotta items-end justify-center pr-6">
+      <View className="absolute inset-0 rounded-sm bg-terracotta items-end justify-center pr-6">
         <Animated.View style={trashRevealStyle} className="items-center">
           <Trash2 size={20} color="#FFFFFF" />
           <Text className="text-[10px] font-bold text-white uppercase tracking-wider mt-1">
@@ -91,7 +91,7 @@ export function SwipeableBagItem({
       <GestureDetector gesture={pan}>
         <Animated.View
           style={cardStyle}
-          className="bg-surface rounded-3xl p-3.5 border border-hairline flex-row items-center"
+          className="bg-surface rounded-sm p-3.5 border border-hairline flex-row items-center"
         >
           <AnimatedPressable onPress={onPressProduct} scaleTo={0.97}>
             <Image
@@ -118,13 +118,14 @@ export function SwipeableBagItem({
                   }}
                   hitSlop={10}
                 >
-                  <Trash2 size={15} color="#6F6E75" />
+                  <Trash2 size={15} color="#7B7070" />
                 </AnimatedPressable>
               </View>
 
               <Text numberOfLines={1} className="text-[11px] text-ash mt-0.5">
                 {item.subtitle}
               </Text>
+              <Text className="text-[11px] text-ash mt-0.5">Delivery {item.deliveryCharge === 0 ? 'free' : formatCurrency(item.deliveryCharge ?? 99)} · 3-day returns</Text>
 
               <View className="flex-row items-center gap-2 mt-2">
                 <View className="flex-row items-center gap-1.5 bg-surface-muted px-2.5 py-1 rounded-full">
@@ -157,7 +158,7 @@ export function SwipeableBagItem({
                   onPress={onDecrement}
                   className="w-7 h-7 rounded-full bg-surface items-center justify-center"
                 >
-                  <Minus size={13} color="#0E0E10" strokeWidth={2.4} />
+                  <Minus size={13} color="#33272A" strokeWidth={2.4} />
                 </AnimatedPressable>
 
                 <Text className="w-8 text-center text-[13px] font-bold text-obsidian">

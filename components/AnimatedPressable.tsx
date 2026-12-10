@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
+import { cssInterop } from 'nativewind';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -9,6 +10,7 @@ import Animated, {
 import { triggerLightHaptic } from '@/utils/haptics';
 
 const AnimatedPress = Animated.createAnimatedComponent(Pressable);
+cssInterop(AnimatedPress, { className: 'style' });
 
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;

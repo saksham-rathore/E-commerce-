@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text } from 'react-native';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { ProductCategory } from '@/types/store';
@@ -15,7 +15,7 @@ export function CategoryPills({ categories, selected, onSelect }: CategoryPillsP
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 22 }}
       className="py-1"
     >
       {categories.map((category) => {
@@ -26,16 +26,11 @@ export function CategoryPills({ categories, selected, onSelect }: CategoryPillsP
             haptic
             scaleTo={0.94}
             onPress={() => onSelect(category)}
-            className={`px-4 py-2.5 rounded-full flex-row items-center border ${
-              isSelected
-                ? 'bg-obsidian border-obsidian'
-                : 'bg-surface border-hairline'
-            }`}
+            className={`py-2 border-b-2 ${isSelected ? 'border-terracotta' : 'border-transparent'}`}
           >
-            {isSelected && <View className="w-1.5 h-1.5 rounded-full bg-terracotta mr-2" />}
             <Text
-              className={`text-xs font-semibold tracking-wider uppercase ${
-                isSelected ? 'text-white' : 'text-charcoal'
+              className={`text-[13px] font-semibold ${
+                isSelected ? 'text-obsidian' : 'text-ash'
               }`}
             >
               {category}
