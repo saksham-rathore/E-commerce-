@@ -12,6 +12,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+        <link rel="stylesheet" href="/ss-web.css" />
 
         {/*
           Disable body scrolling on web. This makes ScrollView components work closer to how they do on native.
@@ -29,11 +30,15 @@ export default function Root({ children }: { children: ReactNode }) {
 }
 
 const responsiveBackground = `
+html, body { width: 100%; height: 100%; }
 body {
-  background-color: #fff;
+  background-color: #FFF9F1;
 }
+#root { width: min(100vw, 430px); height: 100vh; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; background: #FFF9F1; box-shadow: 0 0 48px rgba(51,39,42,.12); }
+div[class*="css-view-"] { display: flex; }
+div[class*="css-view-"]:not(.flex-row) { flex-direction: column; }
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #000;
+    background-color: #FFF9F1;
   }
 }`;

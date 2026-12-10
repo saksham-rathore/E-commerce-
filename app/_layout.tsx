@@ -1,36 +1,54 @@
 import '../global.css';
 
 import { Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Platform } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BagToast } from '@/components/BagToast';
+import { useCatalogStore } from '@/store/useCatalogStore';
 
 export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
-  initialRouteName: '(tabs)',
+  anchor: '(tabs)',
 };
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  const refreshCatalog = useCatalogStore((state) => state.refresh);
+  const [fontsLoaded, fontError] = useFonts({
+    'Lastik-Regular': require('../assets/fonts/Lastik-Regular.otf'),
+    'Geist-Regular': require('../assets/fonts/Geist-Regular.ttf'),
+    'Geist-Medium': require('../assets/fonts/Geist-Medium.ttf'),
+    'Geist-SemiBold': require('../assets/fonts/Geist-SemiBold.ttf'),
+    'Geist-Bold': require('../assets/fonts/Geist-Bold.ttf'),
+    'Geist-ExtraBold': require('../assets/fonts/Geist-ExtraBold.ttf'),
+    'Geist-Black': require('../assets/fonts/Geist-Black.ttf'),
+  });
   useEffect(() => {
-    SplashScreen.hideAsync().catch(() => {});
-  }, []);
+    refreshCatalog();
+  }, [refreshCatalog]);
+  useEffect(() => {
+    if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={{ flex: 1, width: Platform.OS === 'web' ? '100%' : undefined, maxWidth: Platform.OS === 'web' ? 430 : undefined, alignSelf: Platform.OS === 'web' ? 'center' : undefined }}>
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: '#FAF8F5' },
+            contentStyle: { backgroundColor: '#FFF9F1' },
             animation: 'slide_from_right',
           }}
         >
@@ -57,6 +75,7 @@ export default function RootLayout() {
               animation: 'slide_from_right',
             }}
           />
+          <Stack.Screen name="seller" options={{ headerShown: false, animation: 'slide_from_right' }} />
         </Stack>
         <BagToast />
       </SafeAreaProvider>

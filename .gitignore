@@ -25,6 +25,8 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+web-server*.log
+api-server*.log
 
 # macOS
 .DS_Store
@@ -32,6 +34,7 @@ yarn-error.*
 
 # local env files
 .env*.local
+server/private/
 
 # typescript
 *.tsbuildinfo

@@ -2,21 +2,22 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
-import { DEFAULT_ADDRESSES, PRODUCTS, PROMO_CODES } from '@/data/catalog';
+import { DEFAULT_ADDRESSES, PROMO_CODES } from '@/data/catalog';
+import { formatCurrency } from '@/utils/format';
+import { priceForSize } from '@/utils/pricing';
 import {
   BagItem,
   OrderRecord,
-  PaymentMethodType,
   Product,
   ProductColor,
   PromoCode,
   ShippingAddress,
 } from '@/types/store';
 
-export const FREE_SHIPPING_THRESHOLD = 200;
-export const STANDARD_SHIPPING_FEE = 12;
-export const EXPRESS_SHIPPING_FEE = 24;
-export const TAX_RATE = 0.08;
+export const FREE_SHIPPING_THRESHOLD = 1999;
+export const STANDARD_SHIPPING_FEE = 99;
+export const EXPRESS_SHIPPING_FEE = 99;
+export const TAX_RATE = 0;
 
 interface StoreState {
   bag: BagItem[];
@@ -29,6 +30,7 @@ interface StoreState {
   orders: OrderRecord[];
 
   addToBag: (product: Product, size: string, color: ProductColor, quantity?: number) => void;
+  syncBagWithCatalog: (products: Product[], removeMissing?: boolean) => void;
   removeFromBag: (key: string) => void;
   updateQuantity: (key: string, delta: number) => void;
   clearBag: () => void;
@@ -43,7 +45,6 @@ interface StoreState {
   selectAddress: (id: string) => void;
   addAddress: (address: Omit<ShippingAddress, 'id'>) => ShippingAddress;
 
-  placeOrder: (paymentMethod: PaymentMethodType, paymentLabel: string) => OrderRecord;
 }
 
 export function calculateBagTotals(
@@ -68,11 +69,13 @@ export function calculateBagTotals(
   let shippingFee = 0;
   if (subtotal > 0) {
     if (expressShipping) {
-      shippingFee = appliedPromo?.type === 'shipping' ? 0 : EXPRESS_SHIPPING_FEE;
+      shippingFee = appliedPromo?.type === 'shipping' || subtotal >= FREE_SHIPPING_THRESHOLD
+        ? 0
+        : bag.reduce((sum, item) => sum + (item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity, 0) + EXPRESS_SHIPPING_FEE;
     } else if (appliedPromo?.type === 'shipping' || subtotal >= FREE_SHIPPING_THRESHOLD) {
       shippingFee = 0;
     } else {
-      shippingFee = STANDARD_SHIPPING_FEE;
+      shippingFee = bag.reduce((sum, item) => sum + (item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity, 0);
     }
   }
 
@@ -94,40 +97,34 @@ export function calculateBagTotals(
   };
 }
 
-const seedProduct = PRODUCTS[1]; // 500gsm Studio Boxy Hoodie
+// Drop a minimum-spend promo when the bag no longer qualifies.
+const keepPromoIfEligible = (bag: BagItem[], promo: PromoCode | null): PromoCode | null => {
+  if (!promo?.minSubtotal) return promo;
+  const subtotal = bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  return subtotal >= promo.minSubtotal ? promo : null;
+};
 
 export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
-      bag: [
-        {
-          key: `${seedProduct.id}__M__${seedProduct.colors[0].name}`,
-          productId: seedProduct.id,
-          name: seedProduct.name,
-          subtitle: seedProduct.subtitle,
-          price: seedProduct.price,
-          image: seedProduct.images[0],
-          size: 'M',
-          color: seedProduct.colors[0],
-          quantity: 1,
-        },
-      ],
-      wishlist: ['kova-wool-overcoat', 'kova-merino-knit'],
-      recentlyViewed: ['kova-wool-overcoat', 'kova-cropped-bomber'],
+      bag: [],
+      wishlist: [],
+      recentlyViewed: [],
       appliedPromo: null,
       expressShipping: false,
       addresses: DEFAULT_ADDRESSES,
-      selectedAddressId: DEFAULT_ADDRESSES[0].id,
+      selectedAddressId: '',
       orders: [],
 
       addToBag: (product, size, color, quantity = 1) => {
+        if (!product.sizes.includes(size) || !product.colors.some((item) => item.name === color.name && item.hex === color.hex) || !Number.isInteger(quantity) || quantity < 1) return;
         const key = `${product.id}__${size}__${color.name}`;
         set((state) => {
           const existing = state.bag.find((item) => item.key === key);
           if (existing) {
             return {
               bag: state.bag.map((item) =>
-                item.key === key ? { ...item, quantity: item.quantity + quantity } : item
+                item.key === key ? { ...item, price: priceForSize(product, size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, item.quantity + quantity) } : item
               ),
             };
           }
@@ -136,30 +133,46 @@ export const useStore = create<StoreState>()(
             productId: product.id,
             name: product.name,
             subtitle: product.subtitle,
-            price: product.price,
+            price: priceForSize(product, size),
+            deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE,
+            returnEligible: product.returnEligible !== false,
             image: product.images[0],
             size,
             color,
-            quantity,
+            quantity: Math.min(10, quantity),
           };
           return { bag: [newItem, ...state.bag] };
         });
       },
 
+      syncBagWithCatalog: (products, removeMissing = false) => set((state) => {
+        const byId = new Map(products.map((product) => [product.id, product]));
+        const bag = state.bag.flatMap((item) => {
+          const product = byId.get(item.productId);
+          if (!product) return removeMissing ? [] : [item];
+          if (!product.sizes.includes(item.size)) return [];
+          const color = product.colors.find((option) => option.name === item.color.name);
+          if (!color) return [];
+          return [{ ...item, name: product.name, subtitle: product.subtitle, image: product.images[0], color, price: priceForSize(product, item.size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, Math.max(1, item.quantity)) }];
+        });
+        return { bag, appliedPromo: keepPromoIfEligible(bag, state.appliedPromo) };
+      }),
+
       removeFromBag: (key) => {
-        set((state) => ({
-          bag: state.bag.filter((item) => item.key !== key),
-        }));
+        set((state) => {
+          const updated = state.bag.filter((item) => item.key !== key);
+          return { bag: updated, appliedPromo: keepPromoIfEligible(updated, state.appliedPromo) };
+        });
       },
 
       updateQuantity: (key, delta) => {
         set((state) => {
           const updated = state.bag
             .map((item) =>
-              item.key === key ? { ...item, quantity: item.quantity + delta } : item
+              item.key === key ? { ...item, quantity: Math.min(10, item.quantity + delta) } : item
             )
             .filter((item) => item.quantity > 0);
-          return { bag: updated };
+          return { bag: updated, appliedPromo: keepPromoIfEligible(updated, state.appliedPromo) };
         });
       },
 
@@ -192,13 +205,13 @@ export const useStore = create<StoreState>()(
         }
         const promo = PROMO_CODES.find((p) => p.code === code);
         if (!promo) {
-          return { ok: false, message: 'Invalid code. Try KOVA15, FIRSTDROP, or FREESHIP.' };
+          return { ok: false, message: 'Invalid code. Try SS15, FIRSTEDIT, or FREESHIP.' };
         }
         const subtotal = get().bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
         if (promo.minSubtotal && subtotal < promo.minSubtotal) {
           return {
             ok: false,
-            message: `Requires a minimum subtotal of $${promo.minSubtotal}.`,
+            message: `Requires a minimum subtotal of ${formatCurrency(promo.minSubtotal)}.`,
           };
         }
         set({ appliedPromo: promo });
@@ -223,52 +236,9 @@ export const useStore = create<StoreState>()(
         return newAddr;
       },
 
-      placeOrder: (paymentMethod, paymentLabel) => {
-        const state = get();
-        const totals = calculateBagTotals(
-          state.bag,
-          state.appliedPromo,
-          state.expressShipping
-        );
-        const address =
-          state.addresses.find((a) => a.id === state.selectedAddressId) ?? state.addresses[0];
-
-        const orderId = `KV-${Math.floor(100000 + Math.random() * 900000)}`;
-        const deliveryDays = state.expressShipping ? 2 : 5;
-        const deliveryDate = new Date(Date.now() + deliveryDays * 86400000);
-        const estimatedDelivery = deliveryDate.toLocaleDateString('en-US', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        });
-
-        const order: OrderRecord = {
-          id: orderId,
-          createdAt: new Date().toISOString(),
-          items: [...state.bag],
-          subtotal: totals.subtotal,
-          discount: totals.discount,
-          shippingFee: totals.shippingFee,
-          tax: totals.tax,
-          total: totals.total,
-          paymentMethod,
-          paymentLabel,
-          address,
-          status: 'Confirmed',
-          estimatedDelivery,
-        };
-
-        set((prev) => ({
-          orders: [order, ...prev.orders],
-          bag: [],
-          appliedPromo: null,
-        }));
-
-        return order;
-      },
     }),
     {
-      name: 'kova-studio-store-v1',
+      name: 'ss-girls-collections-v1',
       storage: createJSONStorage(() => AsyncStorage),
     }
   )

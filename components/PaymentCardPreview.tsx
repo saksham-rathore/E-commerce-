@@ -1,7 +1,7 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Wifi } from 'lucide-react-native';
 import React, { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -50,7 +50,7 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
   const displayNumber =
     card.cardNumber.trim().length > 0 ? card.cardNumber : '••••  ••••  ••••  4829';
   const displayHolder =
-    card.cardHolder.trim().length > 0 ? card.cardHolder.toUpperCase() : 'AARAV MEHTA';
+    card.cardHolder.trim().length > 0 ? card.cardHolder.toUpperCase() : 'YOUR NAME';
   const displayExpiry = card.expiry.trim().length > 0 ? card.expiry : '09/29';
   const displayCvv = card.cvv.trim().length > 0 ? card.cvv : '•••';
 
@@ -59,17 +59,10 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
       {/* Front of Card */}
       <Animated.View
         style={frontStyle}
-        className="absolute inset-0 rounded-3xl overflow-hidden shadow-lg"
+        className="absolute inset-0 rounded-sm overflow-hidden shadow-lg"
       >
-        <LinearGradient
-          colors={['#121216', '#24222A', '#1A171C']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ flex: 1, padding: 22, justifyContent: 'space-between' }}
-        >
-          {/* Decorative glow */}
-          <View className="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-terracotta/25" />
-          <View className="absolute -left-12 -bottom-12 w-40 h-40 rounded-full bg-gold/15" />
+        <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', backgroundColor: '#653B43' }}>
+          <View className="absolute left-0 top-0 bottom-0 w-1.5 bg-terracotta" />
 
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
@@ -108,20 +101,15 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
               </Text>
             </View>
           </View>
-        </LinearGradient>
+        </View>
       </Animated.View>
 
       {/* Back of Card */}
       <Animated.View
         style={backStyle}
-        className="absolute inset-0 rounded-3xl overflow-hidden shadow-lg"
+        className="absolute inset-0 rounded-sm overflow-hidden shadow-lg"
       >
-        <LinearGradient
-          colors={['#19191E', '#2A2830', '#121215']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={{ flex: 1, paddingVertical: 22, justifyContent: 'space-between' }}
-        >
+        <View style={{ flex: 1, paddingVertical: 22, justifyContent: 'space-between', backgroundColor: '#653B43' }}>
           <View className="w-full h-11 bg-black/85 mt-2" />
 
           <View className="px-6">
@@ -141,13 +129,13 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
 
           <View className="px-6 flex-row items-center justify-between">
             <Text className="text-[10px] text-white/55 tracking-wider">
-              KOVA STUDIO · ENCRYPTED PAY
+              SS GIRLS COLLECTIONS · CARD PREVIEW
             </Text>
             <Text className="text-xs font-extrabold tracking-[3px] text-white/90">
               {network}
             </Text>
           </View>
-        </LinearGradient>
+        </View>
       </Animated.View>
     </View>
   );

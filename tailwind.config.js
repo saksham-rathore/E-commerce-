@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     './app/**/*.{js,jsx,ts,tsx}',
     './components/**/*.{js,jsx,ts,tsx}',
@@ -8,16 +9,16 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        canvas: '#FAF8F5',
-        surface: '#FFFFFF',
-        'surface-muted': '#F2EFE9',
-        obsidian: '#0E0E10',
-        charcoal: '#1C1C21',
-        ash: '#6F6E75',
-        hairline: '#E7E3DC',
-        terracotta: '#C85A32',
-        sage: '#3D6B58',
-        gold: '#C99E48',
+        canvas: '#FFF9F1',
+        surface: '#FFFCF7',
+        'surface-muted': '#F1E8DE',
+        obsidian: '#33272A',
+        charcoal: '#46383B',
+        ash: '#7B7070',
+        hairline: '#E7DCD1',
+        terracotta: '#A66363',
+        sage: '#657A67',
+        gold: '#C08B65',
       },
     },
   },

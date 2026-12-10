@@ -1,14 +1,7 @@
 import React from 'react';
 import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
 
 import { triggerLightHaptic } from '@/utils/haptics';
-
-const AnimatedPress = Animated.createAnimatedComponent(Pressable);
 
 interface AnimatedPressableProps extends PressableProps {
   children: React.ReactNode;
@@ -29,23 +22,15 @@ export function AnimatedPressable({
   style,
   ...rest
 }: AnimatedPressableProps) {
-  const scale = useSharedValue(1);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-  }));
-
   return (
-    <AnimatedPress
+    <Pressable
       {...rest}
       className={className}
-      style={[animatedStyle, style]}
+      style={({ pressed }) => [style, { transform: [{ scale: pressed ? scaleTo : 1 }] }]}
       onPressIn={(e) => {
-        scale.value = withSpring(scaleTo, { damping: 16, stiffness: 320, mass: 0.6 });
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.value = withSpring(1, { damping: 14, stiffness: 260, mass: 0.6 });
         onPressOut?.(e);
       }}
       onPress={(e) => {
@@ -54,6 +39,6 @@ export function AnimatedPressable({
       }}
     >
       {children}
-    </AnimatedPress>
+    </Pressable>
   );
 }

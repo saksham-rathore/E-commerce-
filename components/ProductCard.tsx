@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { Heart, Plus, Star } from 'lucide-react-native';
+import { Heart, Ruler } from 'lucide-react-native';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -73,7 +74,7 @@ export function ProductCard({
       className={compact ? 'w-[172px]' : 'flex-1'}
     >
       <AnimatedPressable scaleTo={0.97} onPress={onPress} className="w-full">
-        <View className="relative rounded-3xl overflow-hidden bg-surface-muted border border-hairline">
+        <View className="relative overflow-hidden bg-surface-muted">
           <Image
             source={{ uri: product.images[0] }}
             style={{ width: '100%', aspectRatio: 0.78 }}
@@ -82,7 +83,7 @@ export function ProductCard({
           />
 
           {product.badge && (
-            <View className="absolute top-2.5 left-2.5 bg-obsidian/90 px-2.5 py-1 rounded-full">
+            <View className="absolute top-0 left-0 bg-obsidian px-2.5 py-1">
               <Text className="text-[9px] font-bold tracking-widest text-white uppercase">
                 {product.badge}
               </Text>
@@ -92,13 +93,13 @@ export function ProductCard({
           <AnimatedPressable
             onPress={handleHeart}
             hitSlop={10}
-            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-surface/90 items-center justify-center border border-hairline"
+            className="absolute top-2.5 right-2.5 w-9 h-9 bg-surface/95 items-center justify-center"
           >
             <Animated.View style={heartAnimStyle}>
               <Heart
                 size={15}
-                color={isWishlisted ? '#C85A32' : '#1C1C21'}
-                fill={isWishlisted ? '#C85A32' : 'transparent'}
+                color={isWishlisted ? '#A66363' : '#33272A'}
+                fill={isWishlisted ? '#A66363' : 'transparent'}
                 strokeWidth={2}
               />
             </Animated.View>
@@ -107,15 +108,16 @@ export function ProductCard({
           <AnimatedPressable
             onPress={handleQuickAdd}
             hitSlop={8}
-            className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-obsidian items-center justify-center shadow-sm"
+            accessibilityLabel="Choose size and colour"
+            className="absolute bottom-2.5 right-2.5 w-10 h-10 bg-obsidian items-center justify-center"
           >
             <Animated.View style={plusAnimStyle}>
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
+              <Ruler size={17} color="#FFFFFF" strokeWidth={2} />
             </Animated.View>
           </AnimatedPressable>
         </View>
 
-        <View className="pt-2.5 px-0.5">
+        <View className="pt-2.5">
           <View className="flex-row items-center justify-between mb-1">
             <View className="flex-row items-center gap-1">
               {product.colors.slice(0, 3).map((color) => (
@@ -131,26 +133,22 @@ export function ProductCard({
                 </Text>
               )}
             </View>
-            <View className="flex-row items-center gap-0.5">
-              <Star size={10} color="#C99E48" fill="#C99E48" />
-              <Text className="text-[11px] font-semibold text-charcoal">
-                {product.rating.toFixed(1)}
-              </Text>
-            </View>
+            <Text className="text-[10px] text-ash">{product.department || 'Girls'} · {product.category}</Text>
           </View>
 
           <Text
             numberOfLines={1}
-            className="text-[13px] font-semibold text-obsidian tracking-tight"
+            className="text-[14px] font-semibold text-obsidian"
           >
             {product.name}
           </Text>
-          <Text numberOfLines={1} className="text-[11px] text-ash mt-0.5">
+          <Text numberOfLines={1} className="text-[11px] text-ash mt-1">
             {product.subtitle}
           </Text>
 
-          <View className="flex-row items-center gap-1.5 mt-1.5">
-            <Text className="text-[14px] font-bold text-obsidian">
+          <View className="flex-row items-center gap-1.5 mt-2">
+            <Text className="text-[10px] text-ash">From</Text>
+            <Text className="text-[14px] font-semibold text-obsidian">
               {formatCurrency(product.price)}
             </Text>
             {product.originalPrice && (

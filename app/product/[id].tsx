@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as ExpoLinking from 'expo-linking';
 import {
   ArrowLeft,
   Check,
@@ -7,22 +8,17 @@ import {
   ChevronUp,
   Heart,
   Ruler,
+  MessageCircle,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Star,
   Truck,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
-import {
-  Dimensions,
-  Modal,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Dimensions, Linking, Modal, Platform, Share, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -36,19 +32,26 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { PRODUCTS } from '@/data/catalog';
+import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
+import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE } from '@/store/useStore';
 import { useToastStore } from '@/store/useToastStore';
 import { formatCurrency } from '@/utils/format';
 import { triggerMediumHaptic, triggerSuccessHaptic } from '@/utils/haptics';
+import { productWhatsAppUrl } from '@/utils/whatsapp';
+import { priceForSize, sizeSurcharge } from '@/utils/pricing';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const SCREEN_WIDTH = Math.min(Dimensions.get('window').width, 430);
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
-  const product = PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0];
+  const products = useCatalogStore((s) => s.products);
+  const catalogLoading = useCatalogStore((s) => s.loading);
+  const foundProduct = products.find((p) => p.id === id);
+  const product = foundProduct ?? PRODUCTS[0];
 
   const [activeImage, setActiveImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState(
@@ -58,6 +61,9 @@ export default function ProductDetailScreen() {
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const buyLock = useRef(false);
+  const addLock = useRef(false);
 
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
@@ -71,8 +77,14 @@ export default function ProductDetailScreen() {
   const btnScale = useSharedValue(1);
 
   useEffect(() => {
-    recordView(product.id);
-  }, [product.id, recordView]);
+    if (foundProduct) recordView(foundProduct.id);
+  }, [foundProduct?.id, recordView]);
+  useEffect(() => {
+    if (foundProduct) {
+      setSelectedSize(foundProduct.sizes.includes('M') ? 'M' : foundProduct.sizes[0]);
+      setSelectedColor(foundProduct.colors[0]);
+    }
+  }, [foundProduct?.id]);
 
   const heartStyle = useAnimatedStyle(() => ({
     transform: [{ scale: heartScale.value }],
@@ -92,6 +104,9 @@ export default function ProductDetailScreen() {
   };
 
   const handleAddToBag = () => {
+    if (justAdded) { router.push('/(tabs)/bag'); return; }
+    if (addLock.current) return;
+    addLock.current = true;
     triggerSuccessHaptic();
     btnScale.value = withSequence(
       withSpring(0.93, { damping: 12, stiffness: 340 }),
@@ -104,7 +119,38 @@ export default function ProductDetailScreen() {
       `Size ${selectedSize} · ${selectedColor.name}`,
       product.images[0]
     );
-    setTimeout(() => setJustAdded(false), 1600);
+    setTimeout(() => { addLock.current = false; }, 600);
+    setTimeout(() => setJustAdded(false), 3000);
+  };
+  const handleBuyNow = async () => {
+    if (buyLock.current) return;
+    buyLock.current = true;
+    setBuying(true);
+    try {
+      await Linking.openURL(productWhatsAppUrl(product, selectedSize, selectedColor));
+    } catch {
+      Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open the store on a device with WhatsApp.');
+    } finally {
+      setTimeout(() => { buyLock.current = false; setBuying(false); }, 900);
+    }
+  };
+  const handleShare = async () => {
+    const url = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? `${window.location.origin}/product/${encodeURIComponent(product.id)}`
+      : ExpoLinking.createURL(`/product/${product.id}`);
+    const message = `${product.name} · from ${formatCurrency(product.price)}\n${url}`;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: product.name, text: message, url });
+      } else if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+        await navigator.clipboard.writeText(message);
+        Alert.alert('Link copied', 'Share this product with someone.');
+      } else {
+        await Share.share({ message, title: product.name });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') Alert.alert('Share unavailable', 'Try sharing again.');
+    }
   };
 
   const handleGalleryScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -112,9 +158,19 @@ export default function ProductDetailScreen() {
     setActiveImage(idx);
   };
 
-  const discountPct = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+  const selectedPrice = priceForSize(product, selectedSize);
+  const selectedOriginalPrice = product.originalPrice ? product.originalPrice + sizeSurcharge(product, selectedSize) : undefined;
+  const discountPct = selectedOriginalPrice
+    ? Math.round(((selectedOriginalPrice - selectedPrice) / selectedOriginalPrice) * 100)
     : 0;
+  const delivery = selectedPrice >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+
+  if (!foundProduct) {
+    return <View className="flex-1 bg-canvas items-center justify-center px-6">
+      <Text className="text-lg font-bold text-obsidian">{catalogLoading ? 'Loading piece…' : 'Piece not found'}</Text>
+      <AnimatedPressable onPress={() => router.back()} className="mt-4 border-b border-terracotta py-2"><Text className="text-terracotta">Back to collection</Text></AnimatedPressable>
+    </View>;
+  }
 
   return (
     <View className="flex-1 bg-canvas">
@@ -128,26 +184,22 @@ export default function ProductDetailScreen() {
           onPress={() => router.back()}
           className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm"
         >
-          <ArrowLeft size={20} color="#0E0E10" />
+          <ArrowLeft size={20} color="#33272A" />
         </AnimatedPressable>
 
-        <AnimatedPressable
-          onPress={handleToggleHeart}
-          className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm"
-        >
-          <Animated.View style={heartStyle}>
-            <Heart
-              size={20}
-              color={isWishlisted ? '#C85A32' : '#0E0E10'}
-              fill={isWishlisted ? '#C85A32' : 'transparent'}
-            />
-          </Animated.View>
-        </AnimatedPressable>
+        <View className="flex-row gap-2">
+          <AnimatedPressable onPress={handleShare} accessibilityLabel="Share product" className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm">
+            <Share2 size={19} color="#33272A" />
+          </AnimatedPressable>
+          <AnimatedPressable onPress={handleToggleHeart} accessibilityLabel="Save product" className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm">
+            <Animated.View style={heartStyle}><Heart size={20} color={isWishlisted ? '#A66363' : '#33272A'} fill={isWishlisted ? '#A66363' : 'transparent'} /></Animated.View>
+          </AnimatedPressable>
+        </View>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 130 }}
+        contentContainerStyle={{ paddingBottom: 180 }}
       >
         {/* Swipeable Product Image Gallery */}
         <View className="relative bg-surface-muted">
@@ -196,10 +248,10 @@ export default function ProductDetailScreen() {
         >
           <View className="flex-row items-center justify-between">
             <Text className="text-[11px] font-bold tracking-[2px] text-terracotta uppercase">
-              KOVA STUDIO · {product.category}
+              {product.department || 'Girls'} · {product.category}
             </Text>
             <View className="flex-row items-center gap-1 bg-surface px-2.5 py-1 rounded-full border border-hairline">
-              <Star size={12} color="#C99E48" fill="#C99E48" />
+              <Star size={12} color="#C08B65" fill="#C08B65" />
               <Text className="text-xs font-bold text-obsidian">
                 {product.rating.toFixed(1)}
               </Text>
@@ -207,7 +259,7 @@ export default function ProductDetailScreen() {
             </View>
           </View>
 
-          <Text className="text-[24px] font-black text-obsidian tracking-tight mt-2">
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 30, lineHeight: 36, color: '#33272A', marginTop: 8 }}>
             {product.name}
           </Text>
           <Text className="text-[13px] font-medium text-ash mt-0.5">
@@ -216,12 +268,12 @@ export default function ProductDetailScreen() {
 
           <View className="flex-row items-center gap-2.5 mt-3">
             <Text className="text-[24px] font-black text-obsidian">
-              {formatCurrency(product.price)}
+              {formatCurrency(selectedPrice)}
             </Text>
             {product.originalPrice && (
               <>
                 <Text className="text-base text-ash line-through">
-                  {formatCurrency(product.originalPrice)}
+                  {formatCurrency(selectedOriginalPrice ?? product.originalPrice)}
                 </Text>
                 <View className="bg-terracotta/15 px-2.5 py-1 rounded-full">
                   <Text className="text-[11px] font-bold text-terracotta">
@@ -250,7 +302,7 @@ export default function ProductDetailScreen() {
                     key={color.name}
                     haptic
                     scaleTo={0.9}
-                    onPress={() => setSelectedColor(color)}
+                    onPress={() => { setSelectedColor(color); setJustAdded(false); }}
                     className={`p-1 rounded-full border-2 ${
                       active ? 'border-obsidian' : 'border-transparent'
                     }`}
@@ -276,7 +328,7 @@ export default function ProductDetailScreen() {
                 onPress={() => setSizeGuideOpen(true)}
                 className="flex-row items-center gap-1"
               >
-                <Ruler size={13} color="#C85A32" />
+                <Ruler size={13} color="#A66363" />
                 <Text className="text-xs font-bold text-terracotta">Size Guide</Text>
               </AnimatedPressable>
             </View>
@@ -289,8 +341,8 @@ export default function ProductDetailScreen() {
                     key={size}
                     haptic
                     scaleTo={0.92}
-                    onPress={() => setSelectedSize(size)}
-                    className={`min-w-[54px] px-4 py-3 rounded-2xl items-center justify-center border ${
+                    onPress={() => { setSelectedSize(size); setJustAdded(false); }}
+                    className={`min-w-[54px] px-4 py-3 items-center justify-center border ${
                       active
                         ? 'bg-obsidian border-obsidian'
                         : 'bg-surface border-hairline'
@@ -303,6 +355,7 @@ export default function ProductDetailScreen() {
                     >
                       {size}
                     </Text>
+                    <Text className={`text-[10px] mt-1 ${active ? 'text-white/75' : 'text-ash'}`}>{formatCurrency(priceForSize(product, size))}</Text>
                   </AnimatedPressable>
                 );
               })}
@@ -310,7 +363,7 @@ export default function ProductDetailScreen() {
           </View>
 
           {/* Description */}
-          <View className="mt-6 bg-surface rounded-3xl p-4 border border-hairline">
+          <View className="mt-7 py-5 border-t border-hairline">
             <Text className="text-[13px] text-charcoal leading-[20px]">
               {product.description}
             </Text>
@@ -319,7 +372,7 @@ export default function ProductDetailScreen() {
           {/* Expandable Fabric & Craftsmanship */}
           <Animated.View
             layout={LinearTransition.springify()}
-            className="mt-4 bg-surface rounded-3xl border border-hairline overflow-hidden"
+            className="mt-2 border-t border-hairline overflow-hidden"
           >
             <AnimatedPressable
               haptic
@@ -330,9 +383,9 @@ export default function ProductDetailScreen() {
                 Fabric & Craftsmanship
               </Text>
               {detailsOpen ? (
-                <ChevronUp size={18} color="#0E0E10" />
+                <ChevronUp size={18} color="#33272A" />
               ) : (
-                <ChevronDown size={18} color="#0E0E10" />
+                <ChevronDown size={18} color="#33272A" />
               )}
             </AnimatedPressable>
 
@@ -355,66 +408,68 @@ export default function ProductDetailScreen() {
 
           {/* Trust Badges */}
           <View className="flex-row gap-3 mt-4">
-            <View className="flex-1 bg-surface-muted rounded-2xl p-3.5 flex-row items-center gap-2.5 border border-hairline">
-              <Truck size={18} color="#0E0E10" />
+            <View className="flex-1 p-3.5 flex-row items-center gap-2.5 border-t border-hairline">
+              <Truck size={18} color="#33272A" />
               <View className="flex-1">
                 <Text className="text-[11px] font-bold text-obsidian">
-                  Free Courier
+                  Delivery
                 </Text>
-                <Text className="text-[10px] text-ash">Orders $200+</Text>
+                <Text className="text-[10px] text-ash">{delivery === 0 ? 'Free' : formatCurrency(delivery)}</Text>
               </View>
             </View>
-            <View className="flex-1 bg-surface-muted rounded-2xl p-3.5 flex-row items-center gap-2.5 border border-hairline">
-              <ShieldCheck size={18} color="#3D6B58" />
+            <View className="flex-1 p-3.5 flex-row items-center gap-2.5 border-t border-hairline">
+              <ShieldCheck size={18} color="#657A67" />
               <View className="flex-1">
                 <Text className="text-[11px] font-bold text-obsidian">
-                  30-Day Returns
+                  {product.returnEligible === false ? 'Final sale' : '3-Day Returns'}
                 </Text>
-                <Text className="text-[10px] text-ash">Instant pickup</Text>
+                <Text className="text-[10px] text-ash">{product.returnEligible === false ? 'Returns unavailable' : 'From delivery date'}</Text>
               </View>
             </View>
           </View>
         </Animated.View>
       </ScrollView>
 
-      {/* Sticky Add to Bag Bar */}
+      {/* Sticky purchase bar */}
       <View
         style={{ paddingBottom: Math.max(insets.bottom, 14) }}
-        className="absolute bottom-0 left-0 right-0 bg-surface/95 border-t border-hairline px-5 pt-3.5 flex-row items-center gap-3.5"
+        className="absolute bottom-0 left-0 right-0 bg-surface/95 border-t border-hairline px-5 pt-3.5"
       >
-        <View>
-          <Text className="text-[10px] font-semibold uppercase tracking-wider text-ash">
-            Total Price
-          </Text>
-          <Text className="text-[20px] font-black text-obsidian">
-            {formatCurrency(product.price)}
-          </Text>
+        <View className="flex-row items-baseline justify-between mb-3">
+          <Text className="text-[12px] text-ash">Item + delivery</Text>
+          <Text className="text-[19px] font-bold text-obsidian">{formatCurrency(selectedPrice + delivery)}</Text>
         </View>
-
+        <View className="flex-row gap-2.5">
         <Animated.View style={[{ flex: 1 }, btnAnimStyle]}>
           <AnimatedPressable
             onPress={handleAddToBag}
-            className={`h-14 rounded-full flex-row items-center justify-center gap-2.5 shadow-md ${
-              justAdded ? 'bg-sage' : 'bg-obsidian'
+            className={`h-14 px-2 flex-row items-center justify-center gap-1.5 border ${
+              justAdded ? 'bg-sage border-sage' : 'bg-surface border-obsidian'
             }`}
           >
             {justAdded ? (
               <>
                 <Check size={18} color="#FFFFFF" strokeWidth={2.8} />
-                <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
-                  Added to Bag
+                <Text className="text-xs font-bold text-white">
+                  View bag
                 </Text>
               </>
             ) : (
               <>
-                <ShoppingBag size={18} color="#FFFFFF" />
-                <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
-                  Add to Bag · {selectedSize}
+                <ShoppingBag size={16} color="#33272A" />
+                <Text className="text-xs font-bold text-obsidian">
+                  Add to bag
                 </Text>
               </>
             )}
           </AnimatedPressable>
         </Animated.View>
+        <AnimatedPressable onPress={handleBuyNow} disabled={buying} className="flex-[1.5] h-14 bg-obsidian flex-row items-center justify-center gap-2" accessibilityLabel="Buy now on WhatsApp">
+          <MessageCircle size={17} color="#FFF9F1" />
+          <Text className="text-xs font-bold text-white">{buying ? 'Opening WhatsApp…' : 'Buy now'}</Text>
+        </AnimatedPressable>
+        </View>
+        <Text className="text-[10px] text-ash text-center mt-2">Opens a ready-to-send WhatsApp message</Text>
       </View>
 
       {/* Size Guide Modal */}
@@ -432,10 +487,10 @@ export default function ProductDetailScreen() {
             <View className="flex-row items-center justify-between mb-4">
               <View>
                 <Text className="text-base font-black text-obsidian">
-                  Atelier Size Guide
+                  Size Guide
                 </Text>
                 <Text className="text-xs text-ash">
-                  Garment measurements in inches · {product.fit}
+                  {product.fit}
                 </Text>
               </View>
               <AnimatedPressable
@@ -443,52 +498,22 @@ export default function ProductDetailScreen() {
                 onPress={() => setSizeGuideOpen(false)}
                 className="w-9 h-9 rounded-full bg-surface-muted items-center justify-center"
               >
-                <X size={18} color="#0E0E10" />
+                <X size={18} color="#33272A" />
               </AnimatedPressable>
             </View>
 
-            <View className="border border-hairline rounded-2xl overflow-hidden">
-              <View className="flex-row bg-obsidian px-4 py-2.5">
-                <Text className="flex-1 text-[11px] font-bold text-white uppercase">
-                  Size
-                </Text>
-                <Text className="flex-1 text-[11px] font-bold text-white uppercase">
-                  Chest
-                </Text>
-                <Text className="flex-1 text-[11px] font-bold text-white uppercase">
-                  Length
-                </Text>
-                <Text className="flex-1 text-[11px] font-bold text-white uppercase">
-                  Shoulder
-                </Text>
+            <View className="border-t border-hairline pt-4">
+              <Text className="text-xs font-bold text-obsidian mb-3">Available sizes</Text>
+              <View className="flex-row flex-wrap gap-2">
+                {product.sizes.map((size) => (
+                  <View key={size} className="min-w-[52px] border border-hairline px-3 py-2 items-center">
+                    <Text className="text-xs text-charcoal">{size}</Text>
+                  </View>
+                ))}
               </View>
-              {[
-                ['XS', '42"', '25.5"', '20.5"'],
-                ['S', '44"', '26.5"', '21.5"'],
-                ['M', '46"', '27.5"', '22.5"'],
-                ['L', '48"', '28.5"', '23.5"'],
-                ['XL', '50"', '29.5"', '24.5"'],
-              ].map((row, idx) => (
-                <View
-                  key={row[0]}
-                  className={`flex-row px-4 py-3 ${
-                    idx % 2 === 0 ? 'bg-surface' : 'bg-surface-muted/60'
-                  }`}
-                >
-                  {row.map((cell, cIdx) => (
-                    <Text
-                      key={cIdx}
-                      className={`flex-1 text-xs ${
-                        cIdx === 0
-                          ? 'font-extrabold text-obsidian'
-                          : 'font-medium text-charcoal'
-                      }`}
-                    >
-                      {cell}
-                    </Text>
-                  ))}
-                </View>
-              ))}
+              <Text className="text-xs text-ash leading-5 mt-4">
+                Fit: {product.fit}. Check the product description for fabric and care details.
+              </Text>
             </View>
           </View>
         </View>

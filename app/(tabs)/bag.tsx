@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Check,
-  Lock,
+  MessageCircle,
   ShoppingBag,
   Sparkles,
   Tag,
@@ -11,7 +11,8 @@ import {
   Zap,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -25,22 +26,22 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { ProductCard } from '@/components/ProductCard';
 import { SwipeableBagItem } from '@/components/SwipeableBagItem';
-import { PRODUCTS, PROMO_CODES } from '@/data/catalog';
+import { PROMO_CODES } from '@/data/catalog';
+import { useCatalogStore } from '@/store/useCatalogStore';
 import {
   calculateBagTotals,
-  EXPRESS_SHIPPING_FEE,
   FREE_SHIPPING_THRESHOLD,
-  STANDARD_SHIPPING_FEE,
   useStore,
 } from '@/store/useStore';
-import { useToastStore } from '@/store/useToastStore';
 import { Product } from '@/types/store';
 import { formatCurrency, formatCurrencyExact } from '@/utils/format';
 import { triggerErrorHaptic, triggerSuccessHaptic } from '@/utils/haptics';
+import { bagWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function BagScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [openingOrder, setOpeningOrder] = useState(false);
 
   const bag = useStore((s) => s.bag);
   const wishlist = useStore((s) => s.wishlist);
@@ -49,12 +50,11 @@ export default function BagScreen() {
 
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromBag = useStore((s) => s.removeFromBag);
-  const addToBag = useStore((s) => s.addToBag);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const applyPromoCode = useStore((s) => s.applyPromoCode);
   const removePromoCode = useStore((s) => s.removePromoCode);
   const setExpressShipping = useStore((s) => s.setExpressShipping);
-  const showToast = useToastStore((s) => s.showToast);
+  const products = useCatalogStore((s) => s.products);
 
   const [promoInput, setPromoInput] = useState('');
   const [promoFeedback, setPromoFeedback] = useState<{
@@ -63,6 +63,8 @@ export default function BagScreen() {
   } | null>(null);
 
   const totals = calculateBagTotals(bag, appliedPromo, expressShipping);
+  const standardShipping = calculateBagTotals(bag, appliedPromo, false).shippingFee;
+  const expressShippingFee = calculateBagTotals(bag, appliedPromo, true).shippingFee;
 
   const progressWidth = useSharedValue(totals.freeShippingProgress * 100);
 
@@ -89,14 +91,18 @@ export default function BagScreen() {
   };
 
   const handleQuickAdd = (product: Product) => {
-    const defaultSize = product.sizes.includes('M') ? 'M' : product.sizes[0];
-    const defaultColor = product.colors[0];
-    addToBag(product, defaultSize, defaultColor, 1);
-    showToast(
-      `Added ${product.name}`,
-      `Size ${defaultSize} · ${defaultColor.name}`,
-      product.images[0]
-    );
+    router.push(`/product/${product.id}`);
+  };
+  const handleOrder = async () => {
+    if (openingOrder || bag.length === 0) return;
+    setOpeningOrder(true);
+    try {
+      await Linking.openURL(bagWhatsAppUrl(bag, totals.subtotal, totals.shippingFee, totals.total, expressShipping));
+    } catch {
+      Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open this store on a device with WhatsApp.');
+    } finally {
+      setTimeout(() => setOpeningOrder(false), 900);
+    }
   };
 
   return (
@@ -107,7 +113,7 @@ export default function BagScreen() {
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             SHOPPING BAG
           </Text>
-          <Text className="text-[26px] font-black text-obsidian tracking-tight">
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
             Your Bag
           </Text>
         </View>
@@ -127,39 +133,39 @@ export default function BagScreen() {
         >
           <Animated.View
             entering={FadeInDown.duration(360)}
-            className="mx-5 mt-3 bg-surface rounded-3xl p-7 border border-hairline items-center"
+            className="mx-5 mt-3 bg-surface rounded-sm p-7 border border-hairline items-center"
           >
             <View className="w-16 h-16 rounded-full bg-surface-muted items-center justify-center mb-4">
-              <ShoppingBag size={28} color="#0E0E10" />
+              <ShoppingBag size={28} color="#33272A" />
             </View>
             <Text className="text-lg font-black text-obsidian">
               Your bag is currently empty
             </Text>
             <Text className="text-xs text-ash text-center mt-1.5 leading-5 max-w-[260px]">
-              Explore architectural outerwear, 500gsm fleece, and merino knitwear to build your look.
+              Find a piece you love, then add your size and colour.
             </Text>
             <AnimatedPressable
               haptic
-              onPress={() => router.push('/(tabs)/')}
-              className="mt-5 bg-obsidian px-6 py-3.5 rounded-full flex-row items-center gap-2"
+              onPress={() => router.push('/(tabs)')}
+              className="mt-5 bg-obsidian px-6 py-3.5 flex-row items-center gap-2"
             >
               <Sparkles size={15} color="#FFFFFF" />
               <Text className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Explore New Drops
+                Explore the collection
               </Text>
             </AnimatedPressable>
           </Animated.View>
 
           <View className="mt-7">
             <Text className="px-5 text-base font-extrabold text-obsidian mb-3">
-              Quick Add Bestsellers
+              Start with these
             </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={{ paddingHorizontal: 20, gap: 14 }}
             >
-              {PRODUCTS.slice(0, 4).map((product, idx) => (
+              {products.slice(0, 4).map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
@@ -183,13 +189,13 @@ export default function BagScreen() {
             {/* Free Shipping Progress Banner */}
             <Animated.View
               entering={FadeIn.duration(300)}
-              className="bg-surface rounded-2xl p-4 border border-hairline mb-4"
+              className="bg-surface rounded-sm p-4 border border-hairline mb-4"
             >
               <View className="flex-row items-center justify-between mb-2">
                 <View className="flex-row items-center gap-2">
                   <Truck
                     size={16}
-                    color={totals.amountToFreeShipping === 0 ? '#3D6B58' : '#0E0E10'}
+                    color={totals.amountToFreeShipping === 0 ? '#657A67' : '#33272A'}
                   />
                   <Text className="text-xs font-bold text-obsidian">
                     {totals.amountToFreeShipping === 0
@@ -210,7 +216,7 @@ export default function BagScreen() {
                 />
               </View>
               <Text className="text-[10px] text-ash mt-1.5">
-                Swipe left on any item to remove · Threshold ${FREE_SHIPPING_THRESHOLD}
+                Swipe left to remove · Free delivery from {formatCurrency(FREE_SHIPPING_THRESHOLD)}
               </Text>
             </Animated.View>
 
@@ -229,7 +235,7 @@ export default function BagScreen() {
             {/* Delivery Speed Toggle */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-2 bg-surface rounded-3xl p-4 border border-hairline"
+              className="mt-2 bg-surface rounded-sm p-4 border border-hairline"
             >
               <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian mb-3">
                 Delivery Speed
@@ -238,7 +244,7 @@ export default function BagScreen() {
                 <AnimatedPressable
                   haptic
                   onPress={() => setExpressShipping(false)}
-                  className={`flex-1 p-3 rounded-2xl border ${
+                  className={`flex-1 p-3 rounded-sm border ${
                     !expressShipping
                       ? 'bg-obsidian border-obsidian'
                       : 'bg-surface-muted border-hairline'
@@ -257,16 +263,14 @@ export default function BagScreen() {
                     }`}
                   >
                     4–5 days ·{' '}
-                    {totals.subtotal >= FREE_SHIPPING_THRESHOLD
-                      ? 'FREE'
-                      : `$${STANDARD_SHIPPING_FEE}`}
+                    {standardShipping === 0 ? 'FREE' : formatCurrency(standardShipping)}
                   </Text>
                 </AnimatedPressable>
 
                 <AnimatedPressable
                   haptic
                   onPress={() => setExpressShipping(true)}
-                  className={`flex-1 p-3 rounded-2xl border ${
+                  className={`flex-1 p-3 rounded-sm border ${
                     expressShipping
                       ? 'bg-obsidian border-obsidian'
                       : 'bg-surface-muted border-hairline'
@@ -275,8 +279,8 @@ export default function BagScreen() {
                   <View className="flex-row items-center gap-1">
                     <Zap
                       size={12}
-                      color={expressShipping ? '#C85A32' : '#0E0E10'}
-                      fill={expressShipping ? '#C85A32' : 'transparent'}
+                      color={expressShipping ? '#A66363' : '#33272A'}
+                      fill={expressShipping ? '#A66363' : 'transparent'}
                     />
                     <Text
                       className={`text-xs font-bold ${
@@ -291,7 +295,7 @@ export default function BagScreen() {
                       expressShipping ? 'text-white/75' : 'text-ash'
                     }`}
                   >
-                    1–2 days · ${EXPRESS_SHIPPING_FEE}
+                    1–2 days · {expressShippingFee === 0 ? 'FREE' : formatCurrency(expressShippingFee)}
                   </Text>
                 </AnimatedPressable>
               </View>
@@ -300,19 +304,19 @@ export default function BagScreen() {
             {/* Promo Code Card */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-3 bg-surface rounded-3xl p-4 border border-hairline"
+              className="mt-3 bg-surface rounded-sm p-4 border border-hairline"
             >
               <View className="flex-row items-center gap-2 mb-2.5">
-                <Tag size={14} color="#C85A32" />
+                <Tag size={14} color="#A66363" />
                 <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian">
                   Promo Code
                 </Text>
               </View>
 
               {appliedPromo ? (
-                <View className="flex-row items-center justify-between bg-sage/10 border border-sage/30 rounded-2xl px-3.5 py-3">
+                <View className="flex-row items-center justify-between bg-sage/10 border border-sage/30 rounded-sm px-3.5 py-3">
                   <View className="flex-row items-center gap-2 flex-1">
-                    <Check size={16} color="#3D6B58" strokeWidth={2.5} />
+                    <Check size={16} color="#657A67" strokeWidth={2.5} />
                     <View className="flex-1">
                       <Text className="text-xs font-extrabold text-sage">
                         {appliedPromo.code} APPLIED
@@ -330,7 +334,7 @@ export default function BagScreen() {
                     }}
                     className="w-7 h-7 rounded-full bg-white items-center justify-center"
                   >
-                    <X size={14} color="#0E0E10" />
+                    <X size={14} color="#33272A" />
                   </AnimatedPressable>
                 </View>
               ) : (
@@ -340,14 +344,14 @@ export default function BagScreen() {
                       value={promoInput}
                       onChangeText={setPromoInput}
                       autoCapitalize="characters"
-                      placeholder="Enter code (e.g. KOVA15)"
+                      placeholder="Enter code (e.g. SS15)"
                       placeholderTextColor="#9A98A0"
-                      className="flex-1 bg-surface-muted rounded-2xl px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
+                      className="flex-1 bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                     />
                     <AnimatedPressable
                       haptic
                       onPress={() => handleApplyPromo()}
-                      className="bg-obsidian px-5 py-3.5 rounded-2xl"
+                      className="bg-obsidian px-5 py-3.5 rounded-sm"
                     >
                       <Text className="text-xs font-extrabold text-white uppercase tracking-wider">
                         Apply
@@ -387,7 +391,7 @@ export default function BagScreen() {
             </Animated.View>
 
             {/* Totals Breakdown */}
-            <View className="mt-3 bg-surface rounded-3xl p-4 border border-hairline gap-2.5">
+            <View className="mt-3 bg-surface rounded-sm p-4 border border-hairline gap-2.5">
               <View className="flex-row justify-between">
                 <Text className="text-xs text-ash">Subtotal</Text>
                 <Text className="text-xs font-bold text-obsidian">
@@ -417,13 +421,6 @@ export default function BagScreen() {
                 </Text>
               </View>
 
-              <View className="flex-row justify-between">
-                <Text className="text-xs text-ash">Estimated Tax (8%)</Text>
-                <Text className="text-xs font-bold text-obsidian">
-                  {formatCurrencyExact(totals.tax)}
-                </Text>
-              </View>
-
               <View className="h-[1px] bg-hairline my-1" />
 
               <View className="flex-row justify-between items-center">
@@ -433,6 +430,10 @@ export default function BagScreen() {
                 </Text>
               </View>
             </View>
+            <AnimatedPressable onPress={() => router.push('/checkout')} className="mt-4 py-3 border-b border-hairline flex-row items-center justify-between" accessibilityLabel="View online payment options">
+              <Text className="text-xs font-bold text-obsidian">View online payment options</Text>
+              <ArrowRight size={16} color="#653B43" />
+            </AnimatedPressable>
           </ScrollView>
 
           {/* Sticky Checkout Bar */}
@@ -448,12 +449,13 @@ export default function BagScreen() {
 
             <AnimatedPressable
               haptic
-              onPress={() => router.push('/checkout')}
-              className="flex-1 h-14 rounded-full bg-obsidian flex-row items-center justify-center gap-2 shadow-md"
+              onPress={handleOrder}
+              disabled={openingOrder}
+              className="flex-1 h-14 bg-obsidian flex-row items-center justify-center gap-2"
             >
-              <Lock size={15} color="#FFFFFF" />
+              <MessageCircle size={15} color="#FFFFFF" />
               <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
-                Proceed to Payment
+                Order on WhatsApp
               </Text>
               <ArrowRight size={15} color="#FFFFFF" />
             </AnimatedPressable>

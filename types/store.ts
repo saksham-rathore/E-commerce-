@@ -7,6 +7,8 @@ export type ProductCategory =
   | 'Tees'
   | 'Accessories';
 
+export type ProductDepartment = 'Girls' | 'Women' | 'Men' | 'Boys' | 'Kids';
+
 export interface ProductColor {
   name: string;
   hex: string;
@@ -17,7 +19,10 @@ export interface Product {
   name: string;
   subtitle: string;
   category: Exclude<ProductCategory, 'All'>;
+  department?: ProductDepartment;
   price: number;
+  deliveryCharge?: number;
+  returnEligible?: boolean;
   originalPrice?: number;
   rating: number;
   reviewCount: number;
@@ -48,6 +53,8 @@ export interface BagItem {
   name: string;
   subtitle: string;
   price: number;
+  deliveryCharge?: number;
+  returnEligible?: boolean;
   image: string;
   size: string;
   color: ProductColor;

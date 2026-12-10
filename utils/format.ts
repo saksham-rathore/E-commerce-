@@ -1,9 +1,9 @@
 export const formatCurrency = (amount: number): string => {
-  return `$${amount.toFixed(2).replace(/\.00$/, '')}`;
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
 };
 
 export const formatCurrencyExact = (amount: number): string => {
-  return `$${amount.toFixed(2)}`;
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount);
 };
 
 export const formatCardNumber = (raw: string): string => {

@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Compass, ShoppingBag, Sparkles, User } from 'lucide-react-native';
+import { Compass, House, ShoppingBag, User } from 'lucide-react-native';
 import React from 'react';
 import { Platform, View } from 'react-native';
 
@@ -15,8 +15,8 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#0E0E10',
-        tabBarInactiveTintColor: '#8B8990',
+        tabBarActiveTintColor: '#653B43',
+        tabBarInactiveTintColor: '#887C7B',
         tabBarShowLabel: true,
         tabBarLabelStyle: {
           fontSize: 10,
@@ -26,15 +26,15 @@ export default function TabLayout() {
           marginTop: 2,
         },
         tabBarStyle: {
-          backgroundColor: '#FFFFFF',
+          backgroundColor: '#FFFCF7',
           borderTopWidth: 1,
-          borderTopColor: '#E7E3DC',
-          height: Platform.OS === 'android' ? 68 : 84,
+          borderTopColor: '#E7DCD1',
+          height: Platform.OS === 'ios' ? 84 : 68,
           paddingTop: 8,
-          paddingBottom: Platform.OS === 'android' ? 10 : 26,
-          elevation: 16,
-          shadowColor: '#0E0E10',
-          shadowOpacity: 0.06,
+          paddingBottom: Platform.OS === 'ios' ? 26 : 10,
+          elevation: 0,
+          shadowColor: '#33272A',
+          shadowOpacity: 0,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: -4 },
         },
@@ -43,10 +43,10 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Atelier',
+          title: 'Home',
           tabBarIcon: ({ color, focused }) => (
             <View className="items-center justify-center">
-              <Sparkles
+              <House
                 size={21}
                 color={color}
                 strokeWidth={focused ? 2.4 : 1.9}
