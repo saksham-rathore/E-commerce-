@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowDownUp, Heart, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,7 +13,6 @@ import { ProductCard } from '@/components/ProductCard';
 import { CATEGORIES } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
-import { useToastStore } from '@/store/useToastStore';
 import { Product, ProductCategory } from '@/types/store';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
@@ -35,8 +35,6 @@ export default function DiscoverScreen() {
 
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
-  const addToBag = useStore((s) => s.addToBag);
-  const showToast = useToastStore((s) => s.showToast);
   const products = useCatalogStore((s) => s.products);
 
   const cycleSort = () => {
@@ -90,14 +88,7 @@ export default function DiscoverScreen() {
   }, [results]);
 
   const handleQuickAdd = (product: Product) => {
-    const defaultSize = product.sizes.includes('M') ? 'M' : product.sizes[0];
-    const defaultColor = product.colors[0];
-    addToBag(product, defaultSize, defaultColor, 1);
-    showToast(
-      `Added ${product.name}`,
-      `Size ${defaultSize} · ${defaultColor.name}`,
-      product.images[0]
-    );
+    router.push(`/product/${product.id}`);
   };
 
   return (
@@ -108,7 +99,7 @@ export default function DiscoverScreen() {
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             THE COLLECTION
           </Text>
-          <Text style={{ fontFamily: 'serif', fontSize: 30, color: '#33272A' }}>
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
             Explore the edit
           </Text>
         </View>

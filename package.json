@@ -45,6 +45,7 @@
     "web": "expo start --web",
     "api": "node server/index.mjs",
     "test:api": "node --test server/index.test.mjs",
+    "test:pricing": "node --test utils/pricing.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "private": true

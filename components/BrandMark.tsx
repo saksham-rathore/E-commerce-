@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 export function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -12,7 +13,7 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
         <Rect x="36" y="35" width="4" height="4" fill="#D99678" />
       </Svg>
       <View style={{ marginLeft: 9 }}>
-        <Text style={{ color: '#33272A', fontSize: compact ? 13 : 15, fontFamily: 'serif', fontWeight: '700', lineHeight: compact ? 16 : 18 }}>SS girls</Text>
+        <Text style={{ color: '#33272A', fontSize: compact ? 13 : 15, fontFamily: 'Geist-SemiBold', lineHeight: compact ? 16 : 18 }}>SS girls</Text>
         <Text style={{ color: '#A66363', fontSize: compact ? 8 : 9, fontWeight: '700', letterSpacing: 2.1, textTransform: 'uppercase' }}>collections</Text>
       </View>
     </View>

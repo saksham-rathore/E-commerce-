@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { PRODUCTS } from '@/data/catalog';
 import { apiRequest, hydrateProduct } from '@/lib/api';
 import { Product } from '@/types/store';
+import { useStore } from '@/store/useStore';
 
 interface CatalogState {
   products: Product[];
@@ -21,8 +22,11 @@ export const useCatalogStore = create<CatalogState>((set) => ({
     try {
       const response = await apiRequest<{ products: Product[] }>('/products');
       const sellerProducts = response.products.map(hydrateProduct);
-      set({ sellerProducts, products: [...sellerProducts, ...PRODUCTS], loading: false, error: null });
+      const products = sellerProducts;
+      useStore.getState().syncBagWithCatalog(products, true);
+      set({ sellerProducts, products, loading: false, error: null });
     } catch (error) {
+      useStore.getState().syncBagWithCatalog(PRODUCTS);
       set({ loading: false, error: error instanceof Error ? error.message : 'Could not load seller products.' });
     }
   },

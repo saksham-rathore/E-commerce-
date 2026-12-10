@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Search, ShoppingBag } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { Dimensions, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Text, View } from 'react-native';
+import { Dimensions, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,7 +16,6 @@ import { ProductCard } from '@/components/ProductCard';
 import { CATEGORIES, EDITORIAL_COLLECTIONS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
-import { useToastStore } from '@/store/useToastStore';
 import { Product, ProductCategory } from '@/types/store';
 
 const width = Math.min(Dimensions.get('window').width, 430);
@@ -28,9 +28,7 @@ export default function HomeScreen() {
   const [heroIndex, setHeroIndex] = useState(0);
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
-  const addToBag = useStore((s) => s.addToBag);
   const bagCount = useStore((s) => s.bag.reduce((sum, item) => sum + item.quantity, 0));
-  const showToast = useToastStore((s) => s.showToast);
   const products = useCatalogStore((s) => s.products);
   const filtered = useMemo(() => products.filter((p) =>
     (selectedCategory === 'All' || p.category === selectedCategory) &&
@@ -43,9 +41,7 @@ export default function HomeScreen() {
     return result;
   }, [filtered]);
   const quickAdd = (product: Product) => {
-    const size = product.sizes.includes('M') ? 'M' : product.sizes[0];
-    addToBag(product, size, product.colors[0], 1);
-    showToast(`Added ${product.name}`, `Size ${size} · ${product.colors[0].name}`, product.images[0]);
+    router.push(`/product/${product.id}`);
   };
   const openEdit = (category: ProductCategory) => router.push({ pathname: '/(tabs)/discover', params: { category } });
   const onHeroScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setHeroIndex(Math.round(event.nativeEvent.contentOffset.x / width));
@@ -65,7 +61,7 @@ export default function HomeScreen() {
         <View className="px-5 pt-4 pb-4 flex-row items-end justify-between">
           <View>
             <Text className="text-[10px] font-bold tracking-[2px] text-terracotta">A WARDROBE FOR EVERY MOOD</Text>
-            <Text style={{ fontFamily: 'serif', fontSize: 31, lineHeight: 35, color: '#33272A', marginTop: 4 }}>Find your next favourite.</Text>
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A', marginTop: 4 }}>Find your next favourite.</Text>
           </View>
         </View>
         <View style={{ height: 418 }}>
@@ -76,7 +72,7 @@ export default function HomeScreen() {
                 <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 196, backgroundColor: 'rgba(33,25,27,0.62)' }} />
                 <View className="absolute left-6 right-6 bottom-6">
                   <Text className="text-[10px] font-bold tracking-[2px] text-white/80">{col.eyebrow}</Text>
-                  <Text style={{ fontFamily: 'serif', fontSize: 37, lineHeight: 39, color: '#FFF9F1', marginTop: 6 }}>{col.title}</Text>
+                  <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 43, color: '#FFF9F1', marginTop: 6 }}>{col.title}</Text>
                   <Text className="text-[13px] text-white/90 mt-2 max-w-[290px]">{col.subtitle}</Text>
                   <AnimatedPressable onPress={() => openEdit(col.category)} className="mt-4 bg-canvas self-start px-5 py-3 flex-row items-center gap-3" accessibilityLabel={col.cta}>
                     <Text className="text-[13px] font-bold text-obsidian">{col.cta}</Text><ArrowRight size={16} color="#653B43" />
@@ -95,7 +91,7 @@ export default function HomeScreen() {
         </View>
         <Animated.View entering={FadeInDown.duration(420)} className="mt-8">
           <View className="px-5 flex-row items-end justify-between mb-4">
-            <View><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">THE PIECES TO KNOW</Text><Text style={{ fontFamily: 'serif', fontSize: 27, color: '#33272A', marginTop: 2 }}>Loved right now</Text></View>
+            <View><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">THE PIECES TO KNOW</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A', marginTop: 2 }}>Loved right now</Text></View>
             <AnimatedPressable onPress={() => openEdit('All')} className="flex-row items-center gap-1 pb-1"><Text className="text-xs font-semibold text-obsidian">Shop all</Text><ArrowRight size={15} color="#653B43" /></AnimatedPressable>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 13 }}>
@@ -103,7 +99,7 @@ export default function HomeScreen() {
           </ScrollView>
         </Animated.View>
         <View className="mt-10 mb-4">
-          <View className="px-5 mb-4"><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">EXPLORE THE COLLECTION</Text><Text style={{ fontFamily: 'serif', fontSize: 27, color: '#33272A', marginTop: 2 }}>Made for your days</Text></View>
+          <View className="px-5 mb-4"><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">EXPLORE THE COLLECTION</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A', marginTop: 2 }}>Made for your days</Text></View>
           <Text className="px-5 mb-2 text-[11px] font-bold tracking-[1.5px] text-ash">SHOP FOR</Text>
           <DepartmentTabs selected={selectedDepartment} onSelect={setSelectedDepartment} />
           <View className="mt-3"><CategoryPills categories={CATEGORIES} selected={selectedCategory} onSelect={setSelectedCategory} /></View>

@@ -22,6 +22,7 @@ export interface Product {
   department?: ProductDepartment;
   price: number;
   deliveryCharge?: number;
+  returnEligible?: boolean;
   originalPrice?: number;
   rating: number;
   reviewCount: number;
@@ -53,6 +54,7 @@ export interface BagItem {
   subtitle: string;
   price: number;
   deliveryCharge?: number;
+  returnEligible?: boolean;
   image: string;
   size: string;
   color: ProductColor;

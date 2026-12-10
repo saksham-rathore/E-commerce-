@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ArrowRight, LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Alert, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -16,6 +17,7 @@ export default function SellerScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const sellerProducts = useCatalogStore((s) => s.sellerProducts);
+  const catalogError = useCatalogStore((s) => s.error);
   const refresh = useCatalogStore((s) => s.refresh);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -77,17 +79,22 @@ export default function SellerScreen() {
     setSignedIn(false);
   };
   const remove = (id: string, name: string) => {
-    Alert.alert('Remove product?', `${name} will disappear from the buyer catalog.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: async () => {
+    const performRemove = async () => {
         try {
           const token = await sellerSession.token();
           if (!token) throw new Error('Sign in again.');
           await deleteSellerProduct(id, token);
           await refresh();
         } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not remove product.'); }
-      } },
-    ]);
+    };
+    if (Platform.OS === 'web') {
+      if (typeof window !== 'undefined' && window.confirm(`Remove ${name} from the buyer catalog?`)) void performRemove();
+    } else {
+      Alert.alert('Remove product?', `${name} will disappear from the buyer catalog.`, [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: performRemove },
+      ]);
+    }
   };
 
   return <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
@@ -98,15 +105,16 @@ export default function SellerScreen() {
     </View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
       <Text className="text-[10px] font-bold tracking-[2px] text-terracotta">SELLER ACCESS</Text>
-      <Text style={{ fontFamily: 'serif', fontSize: 32, color: '#33272A', marginTop: 4 }}>Seller studio</Text>
+      <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A', marginTop: 4 }}>Seller studio</Text>
       {loading ? <Text className="mt-8 text-ash">Checking seller access…</Text> : signedIn ? <>
         <View className="flex-row items-center justify-between border-b border-hairline py-4">
           <View className="flex-row items-center gap-2"><ShieldCheck size={18} color="#657A67" /><Text className="text-xs text-charcoal">{email}</Text></View>
           <AnimatedPressable onPress={signOut} className="flex-row items-center gap-1"><LogOut size={15} color="#A66363" /><Text className="text-xs text-terracotta">Sign out</Text></AnimatedPressable>
         </View>
         <View className="mt-7 flex-row items-end justify-between">
-          <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'serif', fontSize: 25, color: '#33272A' }}>{sellerProducts.length} products</Text></View>
+          <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A' }}>{sellerProducts.length} products</Text></View>
         </View>
+        {!!catalogError && <AnimatedPressable onPress={refresh} className="mt-3 border-l-2 border-terracotta pl-3 py-1"><Text className="text-xs text-terracotta">Catalog unavailable. Tap to retry.</Text></AnimatedPressable>}
         <AnimatedPressable onPress={() => router.push('/seller/product')} className="mt-5 bg-obsidian px-5 py-4 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2"><Plus size={18} color="#FFF9F1" /><Text className="text-sm font-bold text-white">Add a product</Text></View><ArrowRight size={17} color="#FFF9F1" />
         </AnimatedPressable>
@@ -115,7 +123,7 @@ export default function SellerScreen() {
           {sellerProducts.map((product) => <View key={product.id} className="flex-row gap-4 border-b border-hairline py-4">
             <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" />
             <View className="flex-1 justify-between">
-              <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? formatCurrency(product.deliveryCharge) : 'free'}</Text></View>
+              <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? formatCurrency(product.deliveryCharge) : 'free'} · {product.returnEligible === false ? 'Final sale' : '3-day returns'}</Text></View>
               <View className="flex-row gap-6">
                 <AnimatedPressable onPress={() => router.push({ pathname: '/seller/product', params: { id: product.id } })}><Text className="text-xs font-bold text-terracotta">Edit</Text></AnimatedPressable>
                 <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#A66363" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>

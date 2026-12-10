@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as ExpoLinking from 'expo-linking';
 import {
   ArrowLeft,
   Check,
@@ -8,24 +9,16 @@ import {
   Heart,
   Ruler,
   MessageCircle,
+  Share2,
   ShieldCheck,
   ShoppingBag,
   Star,
   Truck,
   X,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
-import {
-  Alert,
-  Dimensions,
-  Linking,
-  Modal,
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Dimensions, Linking, Modal, Platform, Share, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -46,6 +39,7 @@ import { useToastStore } from '@/store/useToastStore';
 import { formatCurrency } from '@/utils/format';
 import { triggerMediumHaptic, triggerSuccessHaptic } from '@/utils/haptics';
 import { productWhatsAppUrl } from '@/utils/whatsapp';
+import { priceForSize, sizeSurcharge } from '@/utils/pricing';
 
 const SCREEN_WIDTH = Math.min(Dimensions.get('window').width, 430);
 
@@ -67,6 +61,9 @@ export default function ProductDetailScreen() {
   const [detailsOpen, setDetailsOpen] = useState(true);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
+  const [buying, setBuying] = useState(false);
+  const buyLock = useRef(false);
+  const addLock = useRef(false);
 
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
@@ -107,6 +104,9 @@ export default function ProductDetailScreen() {
   };
 
   const handleAddToBag = () => {
+    if (justAdded) { router.push('/(tabs)/bag'); return; }
+    if (addLock.current) return;
+    addLock.current = true;
     triggerSuccessHaptic();
     btnScale.value = withSequence(
       withSpring(0.93, { damping: 12, stiffness: 340 }),
@@ -119,13 +119,37 @@ export default function ProductDetailScreen() {
       `Size ${selectedSize} · ${selectedColor.name}`,
       product.images[0]
     );
-    setTimeout(() => setJustAdded(false), 1600);
+    setTimeout(() => { addLock.current = false; }, 600);
+    setTimeout(() => setJustAdded(false), 3000);
   };
   const handleBuyNow = async () => {
+    if (buyLock.current) return;
+    buyLock.current = true;
+    setBuying(true);
     try {
       await Linking.openURL(productWhatsAppUrl(product, selectedSize, selectedColor));
     } catch {
       Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open the store on a device with WhatsApp.');
+    } finally {
+      setTimeout(() => { buyLock.current = false; setBuying(false); }, 900);
+    }
+  };
+  const handleShare = async () => {
+    const url = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? `${window.location.origin}/product/${encodeURIComponent(product.id)}`
+      : ExpoLinking.createURL(`/product/${product.id}`);
+    const message = `${product.name} · from ${formatCurrency(product.price)}\n${url}`;
+    try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.share) {
+        await navigator.share({ title: product.name, text: message, url });
+      } else if (Platform.OS === 'web' && typeof navigator !== 'undefined') {
+        await navigator.clipboard.writeText(message);
+        Alert.alert('Link copied', 'Share this product with someone.');
+      } else {
+        await Share.share({ message, title: product.name });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') Alert.alert('Share unavailable', 'Try sharing again.');
     }
   };
 
@@ -134,10 +158,12 @@ export default function ProductDetailScreen() {
     setActiveImage(idx);
   };
 
-  const discountPct = product.originalPrice
-    ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)
+  const selectedPrice = priceForSize(product, selectedSize);
+  const selectedOriginalPrice = product.originalPrice ? product.originalPrice + sizeSurcharge(product, selectedSize) : undefined;
+  const discountPct = selectedOriginalPrice
+    ? Math.round(((selectedOriginalPrice - selectedPrice) / selectedOriginalPrice) * 100)
     : 0;
-  const delivery = product.price >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+  const delivery = selectedPrice >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
 
   if (!foundProduct) {
     return <View className="flex-1 bg-canvas items-center justify-center px-6">
@@ -161,18 +187,14 @@ export default function ProductDetailScreen() {
           <ArrowLeft size={20} color="#33272A" />
         </AnimatedPressable>
 
-        <AnimatedPressable
-          onPress={handleToggleHeart}
-          className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm"
-        >
-          <Animated.View style={heartStyle}>
-            <Heart
-              size={20}
-              color={isWishlisted ? '#A66363' : '#33272A'}
-              fill={isWishlisted ? '#A66363' : 'transparent'}
-            />
-          </Animated.View>
-        </AnimatedPressable>
+        <View className="flex-row gap-2">
+          <AnimatedPressable onPress={handleShare} accessibilityLabel="Share product" className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm">
+            <Share2 size={19} color="#33272A" />
+          </AnimatedPressable>
+          <AnimatedPressable onPress={handleToggleHeart} accessibilityLabel="Save product" className="w-11 h-11 rounded-full bg-surface/90 border border-hairline items-center justify-center shadow-sm">
+            <Animated.View style={heartStyle}><Heart size={20} color={isWishlisted ? '#A66363' : '#33272A'} fill={isWishlisted ? '#A66363' : 'transparent'} /></Animated.View>
+          </AnimatedPressable>
+        </View>
       </View>
 
       <ScrollView
@@ -237,7 +259,7 @@ export default function ProductDetailScreen() {
             </View>
           </View>
 
-          <Text style={{ fontFamily: 'serif', fontSize: 29, lineHeight: 34, color: '#33272A', marginTop: 8 }}>
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 30, lineHeight: 36, color: '#33272A', marginTop: 8 }}>
             {product.name}
           </Text>
           <Text className="text-[13px] font-medium text-ash mt-0.5">
@@ -246,12 +268,12 @@ export default function ProductDetailScreen() {
 
           <View className="flex-row items-center gap-2.5 mt-3">
             <Text className="text-[24px] font-black text-obsidian">
-              {formatCurrency(product.price)}
+              {formatCurrency(selectedPrice)}
             </Text>
             {product.originalPrice && (
               <>
                 <Text className="text-base text-ash line-through">
-                  {formatCurrency(product.originalPrice)}
+                  {formatCurrency(selectedOriginalPrice ?? product.originalPrice)}
                 </Text>
                 <View className="bg-terracotta/15 px-2.5 py-1 rounded-full">
                   <Text className="text-[11px] font-bold text-terracotta">
@@ -280,7 +302,7 @@ export default function ProductDetailScreen() {
                     key={color.name}
                     haptic
                     scaleTo={0.9}
-                    onPress={() => setSelectedColor(color)}
+                    onPress={() => { setSelectedColor(color); setJustAdded(false); }}
                     className={`p-1 rounded-full border-2 ${
                       active ? 'border-obsidian' : 'border-transparent'
                     }`}
@@ -319,7 +341,7 @@ export default function ProductDetailScreen() {
                     key={size}
                     haptic
                     scaleTo={0.92}
-                    onPress={() => setSelectedSize(size)}
+                    onPress={() => { setSelectedSize(size); setJustAdded(false); }}
                     className={`min-w-[54px] px-4 py-3 items-center justify-center border ${
                       active
                         ? 'bg-obsidian border-obsidian'
@@ -333,6 +355,7 @@ export default function ProductDetailScreen() {
                     >
                       {size}
                     </Text>
+                    <Text className={`text-[10px] mt-1 ${active ? 'text-white/75' : 'text-ash'}`}>{formatCurrency(priceForSize(product, size))}</Text>
                   </AnimatedPressable>
                 );
               })}
@@ -398,9 +421,9 @@ export default function ProductDetailScreen() {
               <ShieldCheck size={18} color="#657A67" />
               <View className="flex-1">
                 <Text className="text-[11px] font-bold text-obsidian">
-                  3-Day Returns
+                  {product.returnEligible === false ? 'Final sale' : '3-Day Returns'}
                 </Text>
-                <Text className="text-[10px] text-ash">From delivery date</Text>
+                <Text className="text-[10px] text-ash">{product.returnEligible === false ? 'Returns unavailable' : 'From delivery date'}</Text>
               </View>
             </View>
           </View>
@@ -414,13 +437,13 @@ export default function ProductDetailScreen() {
       >
         <View className="flex-row items-baseline justify-between mb-3">
           <Text className="text-[12px] text-ash">Item + delivery</Text>
-          <Text className="text-[19px] font-bold text-obsidian">{formatCurrency(product.price + delivery)}</Text>
+          <Text className="text-[19px] font-bold text-obsidian">{formatCurrency(selectedPrice + delivery)}</Text>
         </View>
         <View className="flex-row gap-2.5">
         <Animated.View style={[{ flex: 1 }, btnAnimStyle]}>
           <AnimatedPressable
             onPress={handleAddToBag}
-            className={`h-13 px-2 flex-row items-center justify-center gap-1.5 border ${
+            className={`h-14 px-2 flex-row items-center justify-center gap-1.5 border ${
               justAdded ? 'bg-sage border-sage' : 'bg-surface border-obsidian'
             }`}
           >
@@ -428,7 +451,7 @@ export default function ProductDetailScreen() {
               <>
                 <Check size={18} color="#FFFFFF" strokeWidth={2.8} />
                 <Text className="text-xs font-bold text-white">
-                  Added
+                  View bag
                 </Text>
               </>
             ) : (
@@ -441,9 +464,9 @@ export default function ProductDetailScreen() {
             )}
           </AnimatedPressable>
         </Animated.View>
-        <AnimatedPressable onPress={handleBuyNow} className="flex-[1.5] h-14 bg-obsidian flex-row items-center justify-center gap-2" accessibilityLabel="Buy now on WhatsApp">
+        <AnimatedPressable onPress={handleBuyNow} disabled={buying} className="flex-[1.5] h-14 bg-obsidian flex-row items-center justify-center gap-2" accessibilityLabel="Buy now on WhatsApp">
           <MessageCircle size={17} color="#FFF9F1" />
-          <Text className="text-xs font-bold text-white">Buy now</Text>
+          <Text className="text-xs font-bold text-white">{buying ? 'Opening WhatsApp…' : 'Buy now'}</Text>
         </AnimatedPressable>
         </View>
         <Text className="text-[10px] text-ash text-center mt-2">Opens a ready-to-send WhatsApp message</Text>

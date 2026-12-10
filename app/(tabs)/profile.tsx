@@ -12,7 +12,8 @@ import {
   Tag,
 } from 'lucide-react-native';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,7 +48,7 @@ export default function ProfileScreen() {
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             YOUR SPACE
           </Text>
-          <Text style={{ fontFamily: 'serif', fontSize: 30, color: '#33272A' }}>
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
             Account
           </Text>
         </View>
@@ -55,47 +56,48 @@ export default function ProfileScreen() {
         {/* Member Pass Card */}
         <Animated.View
           entering={FadeInDown.duration(360)}
-          className="bg-obsidian p-5 mb-5 relative overflow-hidden"
+          style={{ backgroundColor: '#F1E8DE', borderLeftWidth: 3, borderLeftColor: '#653B43', padding: 20, marginBottom: 20 }}
+          className="relative overflow-hidden"
         >
           <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-3.5">
               <View className="w-12 h-12 bg-terracotta items-center justify-center">
-                <Text style={{ fontFamily: 'serif', fontSize: 20, color: '#FFF9F1', letterSpacing: -4, marginLeft: -3 }}>SS</Text>
+                <Text style={{ fontFamily: 'Geist-Bold', fontSize: 19, color: '#FFF9F1', letterSpacing: -2, marginLeft: -2 }}>SS</Text>
               </View>
               <View>
-                <Text className="text-base font-bold text-white">Your collection</Text>
-                <Text className="text-xs text-white/65">
+                <Text className="text-base font-bold text-obsidian">Your collection</Text>
+                <Text className="text-xs text-charcoal">
                   The pieces you love, all in one place
                 </Text>
               </View>
             </View>
           </View>
 
-          <View className="flex-row mt-5 pt-4 border-t border-white/10">
+          <View className="flex-row mt-5 pt-4 border-t border-hairline">
             <View className="flex-1">
-              <Text className="text-lg font-black text-white">{orders.length}</Text>
-              <Text className="text-[10px] font-semibold text-white/60 uppercase tracking-wider">
-                Orders
+              <Text className="text-lg font-black text-obsidian">{orders.length}</Text>
+              <Text className="text-[10px] font-semibold text-ash uppercase tracking-wider">
+                Demo orders
               </Text>
             </View>
             <View className="flex-1">
-              <Text className="text-lg font-black text-white">{wishlist.length}</Text>
-              <Text className="text-[10px] font-semibold text-white/60 uppercase tracking-wider">
+              <Text className="text-lg font-black text-obsidian">{wishlist.length}</Text>
+              <Text className="text-[10px] font-semibold text-ash uppercase tracking-wider">
                 Saved
               </Text>
             </View>
             <View className="flex-1">
-              <Text className="text-lg font-black text-white">
+              <Text className="text-lg font-black text-obsidian">
                 {addresses.length}
               </Text>
-              <Text className="text-[10px] font-semibold text-white/60 uppercase tracking-wider">
+              <Text className="text-[10px] font-semibold text-ash uppercase tracking-wider">
                 Addresses
               </Text>
             </View>
           </View>
         </Animated.View>
 
-        <AnimatedPressable onPress={() => router.push('/seller/index')} className="bg-surface border-y border-hairline py-4 px-1 mb-5 flex-row items-center justify-between">
+        <AnimatedPressable onPress={() => router.push('/seller')} className="bg-surface border-y border-hairline py-4 px-1 mb-5 flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
             <Store size={20} color="#653B43" />
             <View>
@@ -119,12 +121,12 @@ export default function ProfileScreen() {
               </View>
               <View>
                 <Text className="text-sm font-bold text-obsidian">
-                  Orders & Tracking
+                  Previous demo orders
                 </Text>
                 <Text className="text-[11px] text-ash">
                   {orders.length > 0
-                    ? `${orders.length} recent ${orders.length === 1 ? 'order' : 'orders'}`
-                    : 'No orders placed yet'}
+                    ? `${orders.length} local demo ${orders.length === 1 ? 'entry' : 'entries'}`
+                    : 'Verified order history coming with payments'}
                 </Text>
               </View>
             </View>
@@ -162,7 +164,7 @@ export default function ProfileScreen() {
                   Primary Address
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-ash max-w-[220px]">
-                  {addresses[0]?.street}, {addresses[0]?.city}
+                  {addresses.length ? `${addresses[0].street}, ${addresses[0].city}` : 'No address saved'}
                 </Text>
               </View>
             </View>
@@ -176,15 +178,15 @@ export default function ProfileScreen() {
               </View>
               <View>
                 <Text className="text-sm font-bold text-obsidian">
-                  Express Android Pay
+                  Online payment options
                 </Text>
                 <Text className="text-[11px] text-ash">
-                  Google Pay · UPI · Saved Cards
+                  UPI · Cards · Net banking
                 </Text>
               </View>
             </View>
             <View className="bg-sage/15 px-2.5 py-1 rounded-full">
-              <Text className="text-[10px] font-bold text-sage uppercase">Ready</Text>
+              <Text className="text-[10px] font-bold text-sage uppercase">Setup pending</Text>
             </View>
           </View>
         </View>

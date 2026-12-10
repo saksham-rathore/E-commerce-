@@ -1,4 +1,4 @@
-import { EditorialCollection, Product, ProductCategory, PromoCode, ShippingAddress } from '@/types/store';
+import type { EditorialCollection, Product, ProductCategory, PromoCode, ShippingAddress } from '@/types/store';
 
 export const CATEGORIES: ProductCategory[] = ['All', 'Outerwear', 'Hoodies', 'Knitwear', 'Trousers', 'Tees', 'Accessories'];
 export const EDITORIAL_COLLECTIONS: EditorialCollection[] = [

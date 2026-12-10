@@ -1,5 +1,6 @@
 import React from 'react';
-import { ScrollView, Text } from 'react-native';
+import { ScrollView } from 'react-native';
+import { Text } from '@/components/AppText';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { ProductDepartment } from '@/types/store';
 

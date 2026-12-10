@@ -2,7 +2,8 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Package, PackageCheck, Sparkles } from 'lucide-react-native';
 import React from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -33,7 +34,7 @@ export default function OrdersScreen() {
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             DISPATCH LOG
           </Text>
-          <Text className="text-base font-black text-obsidian">Order History</Text>
+          <Text className="text-base font-black text-obsidian">Previous demo orders</Text>
         </View>
 
         <View className="w-10 h-10" />
@@ -53,7 +54,7 @@ export default function OrdersScreen() {
             </View>
             <Text className="text-base font-black text-obsidian">No orders yet</Text>
             <Text className="text-xs text-ash text-center mt-1.5 leading-5">
-              Complete a checkout from your bag and your verified order receipts will appear here.
+              Verified orders will appear here after a payment provider and order server are connected. WhatsApp orders are confirmed directly by the seller.
             </Text>
             <AnimatedPressable
               haptic
@@ -80,7 +81,7 @@ export default function OrdersScreen() {
                 </View>
                 <View className="bg-sage/15 px-3 py-1 rounded-full">
                   <Text className="text-[10px] font-bold text-sage uppercase">
-                    {order.status}
+                    Demo · unverified
                   </Text>
                 </View>
               </View>

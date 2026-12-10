@@ -4,10 +4,10 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { DEFAULT_ADDRESSES, PROMO_CODES } from '@/data/catalog';
 import { formatCurrency } from '@/utils/format';
+import { priceForSize } from '@/utils/pricing';
 import {
   BagItem,
   OrderRecord,
-  PaymentMethodType,
   Product,
   ProductColor,
   PromoCode,
@@ -30,6 +30,7 @@ interface StoreState {
   orders: OrderRecord[];
 
   addToBag: (product: Product, size: string, color: ProductColor, quantity?: number) => void;
+  syncBagWithCatalog: (products: Product[], removeMissing?: boolean) => void;
   removeFromBag: (key: string) => void;
   updateQuantity: (key: string, delta: number) => void;
   clearBag: () => void;
@@ -44,7 +45,6 @@ interface StoreState {
   selectAddress: (id: string) => void;
   addAddress: (address: Omit<ShippingAddress, 'id'>) => ShippingAddress;
 
-  placeOrder: (paymentMethod: PaymentMethodType, paymentLabel: string) => OrderRecord;
 }
 
 export function calculateBagTotals(
@@ -117,13 +117,14 @@ export const useStore = create<StoreState>()(
       orders: [],
 
       addToBag: (product, size, color, quantity = 1) => {
+        if (!product.sizes.includes(size) || !product.colors.some((item) => item.name === color.name && item.hex === color.hex) || !Number.isInteger(quantity) || quantity < 1) return;
         const key = `${product.id}__${size}__${color.name}`;
         set((state) => {
           const existing = state.bag.find((item) => item.key === key);
           if (existing) {
             return {
               bag: state.bag.map((item) =>
-                item.key === key ? { ...item, quantity: item.quantity + quantity } : item
+                item.key === key ? { ...item, price: priceForSize(product, size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, item.quantity + quantity) } : item
               ),
             };
           }
@@ -132,16 +133,30 @@ export const useStore = create<StoreState>()(
             productId: product.id,
             name: product.name,
             subtitle: product.subtitle,
-            price: product.price,
+            price: priceForSize(product, size),
             deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE,
+            returnEligible: product.returnEligible !== false,
             image: product.images[0],
             size,
             color,
-            quantity,
+            quantity: Math.min(10, quantity),
           };
           return { bag: [newItem, ...state.bag] };
         });
       },
+
+      syncBagWithCatalog: (products, removeMissing = false) => set((state) => {
+        const byId = new Map(products.map((product) => [product.id, product]));
+        const bag = state.bag.flatMap((item) => {
+          const product = byId.get(item.productId);
+          if (!product) return removeMissing ? [] : [item];
+          if (!product.sizes.includes(item.size)) return [];
+          const color = product.colors.find((option) => option.name === item.color.name);
+          if (!color) return [];
+          return [{ ...item, name: product.name, subtitle: product.subtitle, image: product.images[0], color, price: priceForSize(product, item.size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, Math.max(1, item.quantity)) }];
+        });
+        return { bag, appliedPromo: keepPromoIfEligible(bag, state.appliedPromo) };
+      }),
 
       removeFromBag: (key) => {
         set((state) => {
@@ -154,7 +169,7 @@ export const useStore = create<StoreState>()(
         set((state) => {
           const updated = state.bag
             .map((item) =>
-              item.key === key ? { ...item, quantity: item.quantity + delta } : item
+              item.key === key ? { ...item, quantity: Math.min(10, item.quantity + delta) } : item
             )
             .filter((item) => item.quantity > 0);
           return { bag: updated, appliedPromo: keepPromoIfEligible(updated, state.appliedPromo) };
@@ -221,49 +236,6 @@ export const useStore = create<StoreState>()(
         return newAddr;
       },
 
-      placeOrder: (paymentMethod, paymentLabel) => {
-        const state = get();
-        const totals = calculateBagTotals(
-          state.bag,
-          state.appliedPromo,
-          state.expressShipping
-        );
-        const address =
-          state.addresses.find((a) => a.id === state.selectedAddressId) ?? state.addresses[0];
-
-        const orderId = `SS-${Math.floor(100000 + Math.random() * 900000)}`;
-        const deliveryDays = state.expressShipping ? 2 : 5;
-        const deliveryDate = new Date(Date.now() + deliveryDays * 86400000);
-        const estimatedDelivery = deliveryDate.toLocaleDateString('en-IN', {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        });
-
-        const order: OrderRecord = {
-          id: orderId,
-          createdAt: new Date().toISOString(),
-          items: [...state.bag],
-          subtotal: totals.subtotal,
-          discount: totals.discount,
-          shippingFee: totals.shippingFee,
-          tax: totals.tax,
-          total: totals.total,
-          paymentMethod,
-          paymentLabel,
-          address,
-          status: 'Confirmed',
-          estimatedDelivery,
-        };
-
-        set((prev) => ({
-          orders: [order, ...prev.orders],
-          bag: [],
-          appliedPromo: null,
-        }));
-
-        return order;
-      },
     }),
     {
       name: 'ss-girls-collections-v1',

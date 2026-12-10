@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
-import { Heart, Plus } from 'lucide-react-native';
+import { Heart, Ruler } from 'lucide-react-native';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -107,10 +108,11 @@ export function ProductCard({
           <AnimatedPressable
             onPress={handleQuickAdd}
             hitSlop={8}
+            accessibilityLabel="Choose size and colour"
             className="absolute bottom-2.5 right-2.5 w-10 h-10 bg-obsidian items-center justify-center"
           >
             <Animated.View style={plusAnimStyle}>
-              <Plus size={16} color="#FFFFFF" strokeWidth={2.5} />
+              <Ruler size={17} color="#FFFFFF" strokeWidth={2} />
             </Animated.View>
           </AnimatedPressable>
         </View>
@@ -145,6 +147,7 @@ export function ProductCard({
           </Text>
 
           <View className="flex-row items-center gap-1.5 mt-2">
+            <Text className="text-[10px] text-ash">From</Text>
             <Text className="text-[14px] font-semibold text-obsidian">
               {formatCurrency(product.price)}
             </Text>

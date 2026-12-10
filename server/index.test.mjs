@@ -40,12 +40,19 @@ test('only one seller can claim the account and only that seller can manage prod
     }
     assert.equal(ready, true, 'API started');
     assert.deepEqual((await call('/seller/status')).data, { claimed: false });
+    const starterProducts = (await call('/products')).data.products;
+    assert.equal(starterProducts.length, 8);
     assert.equal((await call('/seller/products', 'POST', {})).status, 401);
     assert.equal((await call('/seller/register', 'POST', { email: 'owner@example.com', password: 'long-secret-password', setupKey: 'wrong' })).status, 403);
     const setupKey = readFileSync(join(dataDir, 'setup-key.txt'), 'utf8').trim();
     const registration = await call('/seller/register', 'POST', { email: 'owner@example.com', password: 'long-secret-password', setupKey });
     assert.equal(registration.status, 201);
     const token = registration.data.token;
+    const starter = starterProducts[0];
+    const starterEdit = await call(`/seller/products/${starter.id}`, 'PUT', { ...starter, price: starter.price + 10, deliveryCharge: 25, returnEligible: false }, token);
+    assert.equal(starterEdit.status, 200, JSON.stringify(starterEdit.data));
+    assert.equal(starterEdit.data.product.deliveryCharge, 25);
+    assert.equal(starterEdit.data.product.returnEligible, false);
     assert.equal((await call('/seller/register', 'POST', { email: 'second@example.com', password: 'long-secret-password', setupKey })).status, 409);
     assert.equal((await call('/seller/login', 'POST', { email: 'owner@example.com', password: 'wrong' })).status, 401);
     assert.equal((await call('/seller/login', 'POST', { email: 'owner@example.com', password: 'long-secret-password' })).status, 200);
@@ -54,17 +61,28 @@ test('only one seller can claim the account and only that seller can manage prod
     const upload = await call('/seller/images', 'POST', { mime: 'image/png', base64: image.toString('base64') }, token);
     assert.equal(upload.status, 201);
     const product = {
-      name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Tees', department: 'Girls', price: 490, deliveryCharge: 49,
+      name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Tees', department: 'Girls', price: 490, deliveryCharge: 49, returnEligible: true,
       description: 'A soft cotton piece for warm days.', fit: 'Relaxed fit',
       details: ['Cotton'], sizes: ['S', 'M'], colors: [{ name: 'Ivory', hex: '#F2E8D9' }],
       images: [upload.data.url],
     };
     const created = await call('/seller/products', 'POST', product, token);
     assert.equal(created.status, 201);
-    assert.equal((await call('/products')).data.products.length, 1);
-    assert.equal((await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 55 }, token)).data.product.price, 55);
+    assert.equal(created.data.product.returnEligible, true);
+    assert.equal((await call('/products')).data.products.length, 9);
+    const edited = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 550, deliveryCharge: 0, returnEligible: false }, token);
+    assert.equal(edited.data.product.price, 550);
+    assert.equal(edited.data.product.deliveryCharge, 0);
+    assert.equal(edited.data.product.returnEligible, false);
+    assert.equal((await call('/products')).data.products[0].returnEligible, false);
+    const raised = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 590, deliveryCharge: 79, returnEligible: true }, token);
+    assert.equal(raised.data.product.price, 590);
+    assert.equal(raised.data.product.deliveryCharge, 79);
+    assert.equal(raised.data.product.returnEligible, true);
     assert.equal((await call(`/seller/products/${created.data.product.id}`, 'DELETE', undefined, token)).status, 200);
-    assert.equal((await call('/products')).data.products.length, 0);
+    assert.equal((await call('/products')).data.products.length, 8);
+    assert.equal((await call(`/seller/products/${starter.id}`, 'DELETE', undefined, token)).status, 200);
+    assert.equal((await call('/products')).data.products.length, 7);
   } finally {
     child.kill();
     await new Promise((done) => child.once('exit', done));

@@ -11,7 +11,8 @@ import {
   Zap,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Text, TextInput } from '@/components/AppText';
 import Animated, {
   FadeIn,
   FadeInDown,
@@ -32,7 +33,6 @@ import {
   FREE_SHIPPING_THRESHOLD,
   useStore,
 } from '@/store/useStore';
-import { useToastStore } from '@/store/useToastStore';
 import { Product } from '@/types/store';
 import { formatCurrency, formatCurrencyExact } from '@/utils/format';
 import { triggerErrorHaptic, triggerSuccessHaptic } from '@/utils/haptics';
@@ -41,6 +41,7 @@ import { bagWhatsAppUrl } from '@/utils/whatsapp';
 export default function BagScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [openingOrder, setOpeningOrder] = useState(false);
 
   const bag = useStore((s) => s.bag);
   const wishlist = useStore((s) => s.wishlist);
@@ -49,12 +50,10 @@ export default function BagScreen() {
 
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromBag = useStore((s) => s.removeFromBag);
-  const addToBag = useStore((s) => s.addToBag);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const applyPromoCode = useStore((s) => s.applyPromoCode);
   const removePromoCode = useStore((s) => s.removePromoCode);
   const setExpressShipping = useStore((s) => s.setExpressShipping);
-  const showToast = useToastStore((s) => s.showToast);
   const products = useCatalogStore((s) => s.products);
 
   const [promoInput, setPromoInput] = useState('');
@@ -92,20 +91,17 @@ export default function BagScreen() {
   };
 
   const handleQuickAdd = (product: Product) => {
-    const defaultSize = product.sizes.includes('M') ? 'M' : product.sizes[0];
-    const defaultColor = product.colors[0];
-    addToBag(product, defaultSize, defaultColor, 1);
-    showToast(
-      `Added ${product.name}`,
-      `Size ${defaultSize} · ${defaultColor.name}`,
-      product.images[0]
-    );
+    router.push(`/product/${product.id}`);
   };
   const handleOrder = async () => {
+    if (openingOrder || bag.length === 0) return;
+    setOpeningOrder(true);
     try {
       await Linking.openURL(bagWhatsAppUrl(bag, totals.subtotal, totals.shippingFee, totals.total, expressShipping));
     } catch {
       Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open this store on a device with WhatsApp.');
+    } finally {
+      setTimeout(() => setOpeningOrder(false), 900);
     }
   };
 
@@ -117,7 +113,7 @@ export default function BagScreen() {
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             SHOPPING BAG
           </Text>
-          <Text style={{ fontFamily: 'serif', fontSize: 30, color: '#33272A' }}>
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
             Your Bag
           </Text>
         </View>
@@ -434,6 +430,10 @@ export default function BagScreen() {
                 </Text>
               </View>
             </View>
+            <AnimatedPressable onPress={() => router.push('/checkout')} className="mt-4 py-3 border-b border-hairline flex-row items-center justify-between" accessibilityLabel="View online payment options">
+              <Text className="text-xs font-bold text-obsidian">View online payment options</Text>
+              <ArrowRight size={16} color="#653B43" />
+            </AnimatedPressable>
           </ScrollView>
 
           {/* Sticky Checkout Bar */}
@@ -450,6 +450,7 @@ export default function BagScreen() {
             <AnimatedPressable
               haptic
               onPress={handleOrder}
+              disabled={openingOrder}
               className="flex-1 h-14 bg-obsidian flex-row items-center justify-center gap-2"
             >
               <MessageCircle size={15} color="#FFFFFF" />

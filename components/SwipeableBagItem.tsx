@@ -1,7 +1,8 @@
 import { Image } from 'expo-image';
 import { Minus, Plus, Trash2 } from 'lucide-react-native';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/AppText';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   FadeInRight,
@@ -125,7 +126,7 @@ export function SwipeableBagItem({
               <Text numberOfLines={1} className="text-[11px] text-ash mt-0.5">
                 {item.subtitle}
               </Text>
-              <Text className="text-[11px] text-ash mt-0.5">Delivery {item.deliveryCharge === 0 ? 'free' : formatCurrency(item.deliveryCharge ?? 99)} · 3-day returns</Text>
+              <Text className="text-[11px] text-ash mt-0.5">Delivery {item.deliveryCharge === 0 ? 'free' : formatCurrency(item.deliveryCharge ?? 99)} · {item.returnEligible === false ? 'Final sale' : '3-day returns'}</Text>
 
               <View className="flex-row items-center gap-2 mt-2">
                 <View className="flex-row items-center gap-1.5 bg-surface-muted px-2.5 py-1 rounded-full">

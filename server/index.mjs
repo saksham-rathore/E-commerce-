@@ -25,6 +25,13 @@ function save() {
   writeFileSync(temporary, JSON.stringify(database, null, 2), { mode: 0o600 });
   renameSync(temporary, dataFile);
 }
+if (!database.seededCatalog) {
+  const starterProducts = JSON.parse(readFileSync(join(import.meta.dirname, 'seed-products.json'), 'utf8'));
+  const existingIds = new Set(database.products.map((product) => product.id));
+  database.products.push(...starterProducts.filter((product) => !existingIds.has(product.id)));
+  database.seededCatalog = true;
+  save();
+}
 function reply(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -81,21 +88,26 @@ function failed(ip) {
   const entry = failedAttempts.get(ip);
   failedAttempts.set(ip, !entry || now - entry.start > 15 * 60000 ? { start: now, count: 1 } : { ...entry, count: entry.count + 1 });
 }
-function validProduct(input) {
+function validProduct(input, existing) {
   const categories = ['Outerwear', 'Hoodies', 'Knitwear', 'Trousers', 'Tees', 'Accessories'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   if (typeof input?.name !== 'string' || input.name.trim().length < 3 || input.name.length > 100) throw new Error('Product name must be 3–100 characters.');
   if (!categories.includes(input.category)) throw new Error('Choose a valid category.');
   if (!departments.includes(input.department)) throw new Error('Choose Girls, Women, Men, Boys, or Kids.');
   if (!Number.isFinite(input.price) || input.price <= 0 || input.price > 1000000) throw new Error('Enter a valid price.');
+  if (input.originalPrice != null && (!Number.isFinite(input.originalPrice) || input.originalPrice <= input.price || input.originalPrice > 1000000)) throw new Error('Original price must be higher than the selling price.');
   if (!Number.isFinite(input.deliveryCharge) || input.deliveryCharge < 0 || input.deliveryCharge > 10000) throw new Error('Enter a delivery charge from ₹0 to ₹10,000.');
+  if (input.returnEligible !== undefined && typeof input.returnEligible !== 'boolean') throw new Error('Choose a valid returns option.');
   if (typeof input.description !== 'string' || input.description.trim().length < 10 || input.description.length > 2000) throw new Error('Description must be 10–2000 characters.');
   if (!Array.isArray(input.sizes) || input.sizes.length < 1 || input.sizes.length > 12 || input.sizes.some((v) => typeof v !== 'string' || !v.trim() || v.length > 20)) throw new Error('Add at least one valid size.');
   if (!Array.isArray(input.colors) || input.colors.length < 1 || input.colors.length > 8 || input.colors.some((v) => typeof v?.name !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v.hex))) throw new Error('Add at least one valid colour.');
-  if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 4 || input.images.some((path) => typeof path !== 'string' || !/^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) || !existsSync(join(dataDir, path.slice(1))))) throw new Error('Upload at least one product photo.');
+  if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 4 || input.images.some((path) => typeof path !== 'string' || !(existing?.images.includes(path) || /^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) && existsSync(join(dataDir, path.slice(1)))))) throw new Error('Upload at least one product photo.');
   return {
     name: input.name.trim(), subtitle: String(input.subtitle || '').trim().slice(0, 120),
-    category: input.category, department: input.department, price: input.price, deliveryCharge: input.deliveryCharge, description: input.description.trim(),
+    category: input.category, department: input.department, price: input.price,
+    originalPrice: input.originalPrice == null ? undefined : input.originalPrice,
+    deliveryCharge: input.deliveryCharge,
+    returnEligible: input.returnEligible === undefined ? existing?.returnEligible !== false : input.returnEligible, description: input.description.trim(),
     fit: String(input.fit || 'Regular fit').trim().slice(0, 80),
     featured: input.featured === true,
     details: Array.isArray(input.details) ? input.details.filter((v) => typeof v === 'string').slice(0, 12).map((v) => v.trim().slice(0, 120)) : [],
@@ -169,7 +181,7 @@ const server = createServer(async (req, res) => {
         save();
         return reply(res, 201, { product });
       }
-      const match = path.match(/^\/seller\/products\/([0-9a-f-]+)$/);
+      const match = path.match(/^\/seller\/products\/([A-Za-z0-9-]+)$/);
       if (match && (req.method === 'PUT' || req.method === 'DELETE')) {
         const index = database.products.findIndex((item) => item.id === match[1]);
         if (index < 0) return reply(res, 404, { error: 'Product not found.' });
@@ -178,7 +190,7 @@ const server = createServer(async (req, res) => {
           save();
           return reply(res, 200, { ok: true });
         }
-        database.products[index] = { ...database.products[index], ...validProduct(await body(req)) };
+        database.products[index] = { ...database.products[index], ...validProduct(await body(req), database.products[index]) };
         save();
         return reply(res, 200, { product: database.products[index] });
       }
