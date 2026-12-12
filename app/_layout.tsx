@@ -6,7 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -33,7 +33,20 @@ export default function RootLayout() {
     'Geist-Black': require('../assets/fonts/Geist-Black.ttf'),
   });
   useEffect(() => {
-    refreshCatalog();
+    void refreshCatalog();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void refreshCatalog();
+    });
+    const interval = setInterval(() => {
+      const visible = Platform.OS === 'web'
+        ? typeof document !== 'undefined' && document.visibilityState === 'visible'
+        : AppState.currentState === 'active';
+      if (visible) void refreshCatalog();
+    }, 20000);
+    return () => {
+      subscription.remove();
+      clearInterval(interval);
+    };
   }, [refreshCatalog]);
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});

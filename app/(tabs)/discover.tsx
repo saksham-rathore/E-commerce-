@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Heart, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,6 +40,14 @@ export default function DiscoverScreen() {
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const products = useCatalogStore((s) => s.products);
+  const catalogError = useCatalogStore((s) => s.error);
+  const refreshCatalog = useCatalogStore((s) => s.refresh);
+  const [pullRefreshing, setPullRefreshing] = useState(false);
+  const refreshFromPull = async () => {
+    setPullRefreshing(true);
+    try { await refreshCatalog(); }
+    finally { setPullRefreshing(false); }
+  };
 
   const cycleSort = () => {
     const order: SortOption[] = ['featured', 'price-asc', 'price-desc', 'rating'];
@@ -130,10 +138,12 @@ export default function DiscoverScreen() {
       </View>
 
       <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
+      {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mx-5 mt-3 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
 
       {/* Results Grid */}
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refreshFromPull()} />}
         contentContainerStyle={{ paddingHorizontal: 20, gap: 18 }}
       >
         {rows.length === 0 ? (
