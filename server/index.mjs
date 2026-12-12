@@ -109,7 +109,7 @@ function validProduct(input, existing) {
   if (typeof input.description !== 'string' || input.description.trim().length < 10 || input.description.length > 2000) throw new Error('Description must be 10–2000 characters.');
   if (!Array.isArray(input.sizes) || input.sizes.length < 1 || input.sizes.length > 12 || input.sizes.some((v) => typeof v !== 'string' || !v.trim() || v.length > 20)) throw new Error('Add at least one valid size.');
   if (!Array.isArray(input.colors) || input.colors.length < 1 || input.colors.length > 8 || input.colors.some((v) => typeof v?.name !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v.hex))) throw new Error('Add at least one valid colour.');
-  if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 4 || input.images.some((path) => typeof path !== 'string' || !(existing?.images.includes(path) || /^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) && existsSync(join(dataDir, path.slice(1)))))) throw new Error('Upload at least one product photo.');
+  if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 8 || input.images.some((path) => typeof path !== 'string' || !(existing?.images.includes(path) || /^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) && existsSync(join(dataDir, path.slice(1)))))) throw new Error('Upload at least one product photo.');
   return {
     name: input.name.trim(), subtitle: String(input.subtitle || '').trim().slice(0, 120),
     category: input.category, department: input.department, price: input.price,

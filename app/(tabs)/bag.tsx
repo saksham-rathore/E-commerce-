@@ -104,9 +104,9 @@ export default function BagScreen() {
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
       {/* Header */}
-      <View className="px-5 pt-4 pb-6 flex-row items-end justify-between border-b border-hairline">
+      <View className="px-5 pt-2 pb-5 flex-row items-end justify-between border-b border-hairline">
         <View>
-          <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 justify-center mb-2"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
+          <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 justify-center mb-1"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
           <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
             YOUR SELECTION
           </Text>
@@ -176,15 +176,14 @@ export default function BagScreen() {
           </View>
         </ScrollView>
       ) : (
-        <>
-          <ScrollView
+        <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 20) + 24 }}
           >
             {/* Free Shipping Progress Banner */}
             <Animated.View
               entering={FadeIn.duration(300)}
-              className="py-5 border-b border-hairline mb-4"
+              className="py-4 border-b border-hairline"
             >
               <View className="flex-row items-center justify-between mb-2">
                 <View className="flex-row items-center gap-2">
@@ -228,7 +227,7 @@ export default function BagScreen() {
             {/* Delivery Speed Toggle */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-3 py-5 border-t border-hairline"
+              className="py-4"
             >
               <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian mb-3">
                 Delivery Speed
@@ -297,7 +296,7 @@ export default function BagScreen() {
             {/* Promo Code Card */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-2 py-5 border-t border-hairline"
+              className="py-4 border-t border-hairline"
             >
               <View className="flex-row items-center gap-2 mb-2.5">
                 <Tag size={14} color="#9B7544" />
@@ -363,7 +362,7 @@ export default function BagScreen() {
             </Animated.View>
 
             {/* Totals Breakdown */}
-            <View className="mt-3 py-5 border-t border-hairline gap-2.5">
+            <View className="py-5 border-t border-hairline gap-2.5">
               <View className="flex-row justify-between">
                 <Text className="text-xs text-ash">Subtotal</Text>
                 <Text className="text-xs font-bold text-obsidian">
@@ -384,7 +383,7 @@ export default function BagScreen() {
 
               <View className="flex-row justify-between">
                 <Text className="text-xs text-ash">
-                  Shipping ({expressShipping ? 'Express' : 'Standard'})
+                  Delivery ({expressShipping ? 'Express' : 'Standard'}) · once per order
                 </Text>
                 <Text className="text-xs font-bold text-obsidian">
                   {totals.shippingFee === 0
@@ -402,24 +401,11 @@ export default function BagScreen() {
                 </Text>
               </View>
             </View>
-          </ScrollView>
-
-          {/* Sticky Checkout Bar */}
-          <View className="absolute bottom-0 left-0 right-0 bg-surface/95 border-t border-hairline px-5 py-3.5 flex-row items-center gap-3.5">
-            <View>
-              <Text className="text-[10px] font-semibold uppercase tracking-wider text-ash">
-                Total Due
-              </Text>
-              <Text className="text-[20px] font-black text-obsidian">
-                {formatCurrencyExact(totals.total)}
-              </Text>
-            </View>
-
             <AnimatedPressable
               haptic
               onPress={handleOrder}
               disabled={openingOrder}
-              className="flex-1 h-14 bg-obsidian flex-row items-center justify-center gap-2"
+              className="h-14 mt-2 bg-obsidian flex-row items-center justify-center gap-2"
             >
               <EditorialIcon name="whatsapp" size={17} />
               <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
@@ -427,8 +413,7 @@ export default function BagScreen() {
               </Text>
               <ArrowRight size={15} color="#FFFFFF" />
             </AnimatedPressable>
-          </View>
-        </>
+          </ScrollView>
       )}
       <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>

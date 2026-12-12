@@ -94,7 +94,7 @@ export default function SellerProductScreen() {
   const pickImage = async () => {
     setError('');
     try {
-      if (images.length >= 4) throw new Error('You can add up to four photos.');
+      if (images.length >= 8) throw new Error('You can add up to eight photos.');
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: 0.7, base64: true });
       if (result.canceled) return;
       const asset = result.assets[0];
@@ -131,6 +131,7 @@ export default function SellerProductScreen() {
         return { name, hex };
       });
       if (colors.length < 1 || colors.length > 8) throw new Error('Add 1 to 8 colours.');
+      if (!id && images.length < colors.length) throw new Error('Add one photo per colour, in the same order as the colours.');
       await saveSellerProduct({
         name: name.trim(), subtitle: subtitle.trim(), category, department, price: amount, originalPrice: compareAmount, deliveryCharge: deliveryAmount, returnEligible,
         description: description.trim(), fit: fit.trim() || 'Regular fit', featured,
@@ -165,10 +166,11 @@ export default function SellerProductScreen() {
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
       <Text className="text-[10px] tracking-[2px] font-bold text-terracotta">YOUR COLLECTION</Text>
       <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginBottom: 24 }}>{id ? 'Refine this piece.' : 'Add something new.'}</Text>
-      <Text className="text-xs font-bold text-obsidian mb-3">Photos · {images.length}/4</Text>
+      <Text className="text-xs font-bold text-obsidian mb-2">Photos · {images.length}/8</Text>
+      <Text className="text-[11px] text-ash mb-3">Add the first photo for each colour in the same order as your colour list.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 18 }}>
         {images.map((image, index) => <View key={image} className="relative"><Image source={{ uri: resolveImage(image) }} style={{ width: 94, height: 116 }} contentFit="cover" /><AnimatedPressable onPress={() => setImages((current) => current.filter((_, i) => i !== index))} className="absolute right-0 top-0 bg-obsidian p-1"><X size={15} color="#FFFFFF" /></AnimatedPressable></View>)}
-        <AnimatedPressable onPress={pickImage} disabled={busy || images.length >= 4} className="w-[94px] h-[116px] border border-hairline items-center justify-center bg-surface"><ImagePlus size={24} color="#9B7544" /><Text className="text-[11px] text-ash mt-2">Add photo</Text></AnimatedPressable>
+        <AnimatedPressable onPress={pickImage} disabled={busy || images.length >= 8} className="w-[94px] h-[116px] border border-hairline items-center justify-center bg-surface"><ImagePlus size={24} color="#9B7544" /><Text className="text-[11px] text-ash mt-2">Add photo</Text></AnimatedPressable>
       </ScrollView>
       {field('Product name', name, setName, 'e.g. Linen Day Dress')}
       {field('Short line', subtitle, setSubtitle, 'e.g. Light, easy, everyday')}

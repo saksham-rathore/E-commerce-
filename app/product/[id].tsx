@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, ChevronDown, ChevronRight, Heart, Share2, X } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Modal, NativeScrollEvent, NativeSyntheticEvent, ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
@@ -34,6 +35,7 @@ export default function ProductDetailScreen() {
   const [size, setSize] = useState(product.sizes.includes('M') ? 'M' : product.sizes[0]);
   const [colorName, setColorName] = useState(product.colors[0].name);
   const [imageIndex, setImageIndex] = useState(0);
+  const galleryRef = useRef<ScrollViewInstance>(null);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -49,6 +51,12 @@ export default function ProductDetailScreen() {
   const price = priceForSize(product, size);
   const delivery = price >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
   const onGalleryScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setImageIndex(Math.round(event.nativeEvent.contentOffset.x / galleryWidth));
+  const selectColor = (name: string, index: number) => {
+    setColorName(name);
+    const nextImage = Math.min(index, product.images.length - 1);
+    setImageIndex(nextImage);
+    galleryRef.current?.scrollTo({ x: nextImage * galleryWidth, animated: true });
+  };
   const buy = async () => {
     if (buying) return;
     setBuying(true);
@@ -58,7 +66,7 @@ export default function ProductDetailScreen() {
   };
   const add = () => {
     addToBag(product, size, selectedColor);
-    showToast('Added to bag', `${product.name} · ${size} / ${selectedColor.name}`, product.images[0]);
+    showToast('Added to bag', `${product.name} · ${size} / ${selectedColor.name}`, product.images[imageIndex] ?? product.images[0]);
   };
   const share = async () => {
     try { await Share.share({ message: `${product.name} · ${formatCurrency(price)}\n${typeof window !== 'undefined' ? window.location.href : ''}` }); }
@@ -73,20 +81,20 @@ export default function ProductDetailScreen() {
     </View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 35 }}>
       <View className="bg-surface-muted">
-        <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onGalleryScroll}>
+        <ScrollView ref={galleryRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onGalleryScroll}>
           {product.images.map((uri, index) => <Image key={`${product.id}-${index}`} source={{ uri }} style={{ width: galleryWidth, height: galleryWidth * 1.05 }} contentFit="cover" transition={250} />)}
         </ScrollView>
         {product.images.length > 1 && <View className="absolute bottom-4 left-0 right-0 flex-row items-center justify-center gap-1.5">{product.images.map((_, index) => <View key={index} style={{ width: index === imageIndex ? 22 : 6, height: 2, backgroundColor: index === imageIndex ? '#1A1A1A' : '#AFAFAF' }} />)}</View>}
       </View>
       <Animated.View entering={FadeInDown.duration(350)} className="px-5 pt-6">
         <View className="flex-row justify-between items-start gap-4">
-          <View className="flex-1"><Text className="text-[10px] tracking-[2px] text-ash uppercase">{product.id}</Text><Text className="text-[21px] text-obsidian mt-2">{product.name}</Text></View>
+          <View className="flex-1"><Text className="text-[21px] text-obsidian">{product.name}</Text></View>
           <AnimatedPressable onPress={() => toggleWishlist(product.id)} accessibilityLabel="Save product" className="w-10 h-10 items-end justify-center"><Heart size={20} color={wishlist.includes(product.id) ? '#9B7544' : '#1A1A1A'} fill={wishlist.includes(product.id) ? '#9B7544' : 'transparent'} strokeWidth={1.5} /></AnimatedPressable>
         </View>
         <Text className="text-sm text-obsidian mt-2">{formatCurrency(price)}</Text>
         <Text className="text-[11px] text-ash mt-1">Delivery {delivery === 0 ? 'complimentary' : formatCurrency(delivery)} · Confirm final total with seller</Text>
         <View className="mt-8"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Colours</Text><Text className="text-xs text-obsidian">{selectedColor.name}</Text></View>
-          <View className="flex-row flex-wrap gap-2">{product.colors.map((color, index) => <AnimatedPressable key={color.name} onPress={() => setColorName(color.name)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: product.images[Math.min(index, product.images.length - 1)] }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
+          <View className="flex-row flex-wrap gap-2">{product.colors.map((color, index) => <AnimatedPressable key={color.name} onPress={() => selectColor(color.name, index)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: product.images[Math.min(index, product.images.length - 1)] }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
         </View>
         <View className="mt-6 border-t border-hairline pt-5"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Sizes</Text><AnimatedPressable onPress={() => setSizeGuideOpen(true)}><Text className="text-xs text-ash underline">Size guide</Text></AnimatedPressable></View>
           <View className="flex-row flex-wrap gap-2">{product.sizes.map((option) => <AnimatedPressable key={option} onPress={() => setSize(option)} accessibilityLabel={`Select size ${option}`} className={`min-w-[48px] h-11 px-3 items-center justify-center border ${option === size ? 'border-obsidian' : 'border-hairline bg-[#F8F8F8]'}`}><Text className="text-xs text-obsidian">{option}</Text></AnimatedPressable>)}</View>
@@ -103,6 +111,6 @@ export default function ProductDetailScreen() {
         {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery: {delivery === 0 ? 'complimentary' : formatCurrency(delivery)}. {product.returnEligible === false ? 'This product is final sale.' : 'Returns are available within 3 days of delivery.'} Confirm details with the seller before ordering.</Text></View>}
       </Animated.View>
     </ScrollView>
-    <Modal visible={sizeGuideOpen} transparent animationType="slide" onRequestClose={() => setSizeGuideOpen(false)}><View className="flex-1 bg-black/40 justify-end"><View className="bg-white px-5 pt-5" style={{ paddingBottom: Math.max(insets.bottom, 24) }}><View className="flex-row justify-between items-center"><Text className="text-base text-obsidian">Size guide</Text><AnimatedPressable onPress={() => setSizeGuideOpen(false)} className="w-10 h-10 items-end justify-center"><X size={20} color="#1A1A1A" /></AnimatedPressable></View><Text className="text-xs text-ash mt-2">Available sizes · {product.fit}</Text><View className="flex-row flex-wrap gap-2 mt-5">{product.sizes.map((option) => <View key={option} className="border border-hairline min-w-[48px] h-11 px-3 items-center justify-center"><Text className="text-xs text-obsidian">{option}</Text></View>)}</View><Text className="text-xs text-ash leading-5 mt-5">Contact the seller for garment measurements and fit advice.</Text></View></View></Modal>
+    <Modal visible={sizeGuideOpen} transparent animationType="slide" onRequestClose={() => setSizeGuideOpen(false)}><View className="flex-1 bg-black/40 justify-end"><View className="bg-white px-5 pt-5" style={{ width: '100%', maxWidth: 430, alignSelf: 'center', paddingBottom: Math.max(insets.bottom, 24) }}><View className="flex-row justify-between items-center"><Text className="text-base text-obsidian">Size guide</Text><AnimatedPressable onPress={() => setSizeGuideOpen(false)} className="w-10 h-10 items-end justify-center"><X size={20} color="#1A1A1A" /></AnimatedPressable></View><Text className="text-xs text-ash mt-2">Available sizes · {product.fit}</Text><View className="flex-row flex-wrap gap-2 mt-5">{product.sizes.map((option) => <View key={option} className="border border-hairline min-w-[48px] h-11 px-3 items-center justify-center"><Text className="text-xs text-obsidian">{option}</Text></View>)}</View><Text className="text-xs text-ash leading-5 mt-5">Contact the seller for garment measurements and fit advice.</Text></View></View></Modal>
   </View>;
 }
