@@ -130,7 +130,7 @@ export default function SellerProductScreen() {
       const sizeOptions = entries(sizes);
       const baseSize = sizeOptions.includes('S') ? 'S' : sizeOptions[0];
       if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a valid price.');
-      if (compareAmount !== null && (!Number.isFinite(compareAmount) || compareAmount <= amount)) throw new Error('Original price must be higher than the selling price, or leave it blank.');
+      if (compareAmount !== null && (!Number.isFinite(compareAmount) || compareAmount <= amount)) throw new Error('Actual price must be higher than the offer price, or leave it blank.');
       if (!Number.isFinite(deliveryAmount) || deliveryAmount < 0) throw new Error('Enter a valid delivery charge.');
       if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('Enter delivery days from 1 to 30.');
       if (!Number.isFinite(step) || step < 0 || step > 10000) throw new Error('Enter a valid price increase per size.');
@@ -194,8 +194,8 @@ export default function SellerProductScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, marginBottom: 20 }}>
         {categories.map((option) => <AnimatedPressable key={option} onPress={() => setCategory(option)} className={`py-2 border-b-2 ${category === option ? 'border-terracotta' : 'border-transparent'}`}><Text className={`text-xs ${category === option ? 'font-bold text-obsidian' : 'text-ash'}`}>{option}</Text></AnimatedPressable>)}
       </ScrollView>
-      {moneyField(`Selling price for ${entries(sizes).includes('S') ? 'S' : entries(sizes)[0] || 'base size'} (₹)`, price, setPrice, 1)}
-      <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Regular price (₹) · optional</Text><TextInput value={originalPrice} onChangeText={setOriginalPrice} keyboardType="decimal-pad" placeholder="Leave blank if there is no offer" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
+      {moneyField(`Offer / selling price for ${entries(sizes).includes('S') ? 'S' : entries(sizes)[0] || 'base size'} (₹)`, price, setPrice, 1)}
+      <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Actual price before offer (₹) · optional</Text><TextInput value={originalPrice} onChangeText={setOriginalPrice} keyboardType="decimal-pad" placeholder="Leave blank if there is no offer" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
       {moneyField('Delivery per item (₹)', deliveryCharge, setDeliveryCharge, 0)}
       <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Delivery within (days)</Text><TextInput value={deliveryDays} onChangeText={setDeliveryDays} keyboardType="number-pad" placeholder="7" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
       <Text className="text-xs font-bold text-obsidian mb-2">Returns</Text>

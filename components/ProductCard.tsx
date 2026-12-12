@@ -15,7 +15,7 @@ import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { Product } from '@/types/store';
 import { formatCurrency } from '@/utils/format';
 import { triggerMediumHaptic } from '@/utils/haptics';
-import { originalPriceForSize, priceForSize } from '@/utils/pricing';
+import { baseSizeForProduct, originalPriceForSize, priceForSize } from '@/utils/pricing';
 
 interface ProductCardProps {
   product: Product;
@@ -38,6 +38,10 @@ export function ProductCard({
 }: ProductCardProps) {
   const { width: windowWidth } = useWindowDimensions();
   const cardWidth = compact ? 172 : (Math.min(windowWidth, 430) - 54) / 2;
+  const displaySize = baseSizeForProduct(product);
+  const offerPrice = priceForSize(product, displaySize);
+  const actualPrice = originalPriceForSize(product, displaySize);
+  const hasOffer = actualPrice != null && actualPrice > offerPrice;
   const heartScale = useSharedValue(1);
 
   const heartAnimStyle = useAnimatedStyle(() => ({
@@ -126,17 +130,21 @@ export function ProductCard({
             {product.subtitle}
           </Text>}
 
-          <View className={minimal ? 'mt-1' : 'flex-row flex-wrap items-center gap-1.5 mt-2'}>
-            {!minimal && <Text className="text-[10px] text-ash">From</Text>}
+          <View className={`flex-row flex-wrap items-center gap-1.5 ${minimal ? 'mt-1' : 'mt-2'}`}>
             <Text className={minimal ? 'text-[13px] text-charcoal' : 'text-[14px] font-semibold text-obsidian'}>
-              {formatCurrency(minimal ? product.price : priceForSize(product, product.sizes[0]))}
+              {formatCurrency(offerPrice)}
             </Text>
-            {!minimal && product.originalPrice && (
+            {hasOffer && (
               <Text className="text-[12px] text-ash line-through">
-                {formatCurrency(originalPriceForSize(product, product.sizes[0]) ?? product.originalPrice)}
+                {formatCurrency(actualPrice)}
               </Text>
             )}
           </View>
+          <Text numberOfLines={2} className="text-[10px] text-ash mt-1">
+            {hasOffer
+              ? `Offer price for size ${displaySize} · Save ${formatCurrency(actualPrice - offerPrice)}`
+              : `Price for size ${displaySize}`}
+          </Text>
         </View>
       </AnimatedPressable>
     </Animated.View>

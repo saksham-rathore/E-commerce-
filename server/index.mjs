@@ -117,7 +117,7 @@ function validProduct(input, existing) {
   if (!categories.includes(input.category)) throw new Error('Choose a valid category.');
   if (!departments.includes(input.department)) throw new Error('Choose Girls, Women, Men, Boys, or Kids.');
   if (!Number.isFinite(input.price) || input.price <= 0 || input.price > 1000000) throw new Error('Enter a valid price.');
-  if (input.originalPrice != null && (!Number.isFinite(input.originalPrice) || input.originalPrice <= input.price || input.originalPrice > 1000000)) throw new Error('Original price must be higher than the selling price.');
+  if (input.originalPrice != null && (!Number.isFinite(input.originalPrice) || input.originalPrice <= input.price || input.originalPrice > 1000000)) throw new Error('Actual price must be higher than the offer price.');
   if (!Number.isFinite(deliveryCharge) || deliveryCharge < 0 || deliveryCharge > 10000) throw new Error('Enter a delivery charge from ₹0 to ₹10,000.');
   if (!Number.isInteger(deliveryDays) || deliveryDays < 1 || deliveryDays > 30) throw new Error('Enter delivery days from 1 to 30.');
   if (!Number.isFinite(sizeStep) || sizeStep < 0 || sizeStep > 10000) throw new Error('Enter a valid price increase per size.');
