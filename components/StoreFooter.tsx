@@ -29,12 +29,25 @@ function ContactLink({ label, detail, url, icon }: { label: string; detail: stri
   );
 }
 
+function SocialLink({ label, url, icon }: { label: string; url: string; icon: React.ReactNode }) {
+  return (
+    <Pressable
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      accessibilityLabel={label}
+      style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
+    >
+      {icon}
+    </Pressable>
+  );
+}
+
 export function StoreFooter() {
   const [helpOpen, setHelpOpen] = useState(true);
   const [connectOpen, setConnectOpen] = useState(true);
 
   return (
-    <View style={{ width: '100%', backgroundColor: '#F8F8F8', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
+    <View style={{ width: '100%', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: 440 }}>
         <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
         <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Collections</Text>
@@ -65,9 +78,14 @@ export function StoreFooter() {
             {connectOpen ? <Minus size={17} color="#1A1A1A" strokeWidth={1.4} /> : <Plus size={17} color="#1A1A1A" strokeWidth={1.4} />}
           </Pressable>
           {connectOpen && (
-            <View style={{ paddingBottom: 18 }}>
-              <ContactLink label="Instagram" detail="@ss_girls_collection_esagarh" url={contactLinks.instagram} icon={<SocialIcon name="instagram" />} />
-              <ContactLink label="Messenger" detail="@deepak.rathore.447778" url={contactLinks.messenger} icon={<SocialIcon name="messenger" />} />
+            <View style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+              <Text style={{ fontSize: 13, lineHeight: 21, color: '#1A1A1A' }}>Follow SS Collections for new arrivals and collection updates. You can also message us directly.</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 32 }}>
+                <SocialLink label="Instagram: @ss_girls_collection_esagarh" url={contactLinks.instagram} icon={<SocialIcon name="instagram" size={22} />} />
+                <SocialLink label="Messenger: @deepak.rathore.447778" url={contactLinks.messenger} icon={<SocialIcon name="messenger" size={22} />} />
+                <SocialLink label="WhatsApp: 7999331647" url={contactLinks.whatsapp} icon={<SocialIcon name="whatsapp" size={22} />} />
+                <SocialLink label="Email: dr009148@gmail.com" url={contactLinks.email} icon={<Mail size={22} color="#1A1A1A" strokeWidth={1.5} />} />
+              </View>
             </View>
           )}
         </View>
