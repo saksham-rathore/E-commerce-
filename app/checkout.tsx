@@ -6,6 +6,7 @@ import { Alert, Linking, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { EditorialIcon } from '@/components/EditorialIcon';
+import { StoreFooter } from '@/components/StoreFooter';
 import { Text } from '@/components/AppText';
 import { calculateBagTotals, useStore } from '@/store/useStore';
 import { formatCurrencyExact } from '@/utils/format';
@@ -28,7 +29,7 @@ export default function CheckoutScreen() {
   };
   return <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top + 8 }}>
     <View className="px-5 py-4 border-b border-hairline flex-row items-center gap-4"><AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back to bag"><ArrowLeft size={21} color="#1A1A1A" /></AnimatedPressable><Text className="text-xs font-bold tracking-[2px] text-obsidian">ORDER REVIEW</Text></View>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 28 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 0 }}>
       <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta">ALMOST YOURS</Text>
       <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginTop: 7 }}>One last look.</Text>
       <Text className="text-sm text-charcoal leading-6 mt-3">Review your selection. We’ll prepare the details for the seller on WhatsApp.</Text>
@@ -38,6 +39,7 @@ export default function CheckoutScreen() {
         <View className="mt-9 bg-surface-muted px-5 py-5"><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">HOW IT WORKS</Text><Text className="text-sm text-charcoal leading-6 mt-2">WhatsApp opens with your items, sizes, colours, and estimated total. Send the message to confirm availability, delivery, and payment with the seller.</Text></View>
         <AnimatedPressable onPress={order} disabled={opening} className="mt-5 h-14 bg-obsidian px-5 flex-row items-center justify-between"><View className="flex-row items-center gap-3"><EditorialIcon name="whatsapp" size={19} /><Text className="text-sm font-bold text-white">{opening ? 'Opening WhatsApp…' : 'Continue to WhatsApp'}</Text></View><ArrowRight size={18} color="#FFFFFF" /></AnimatedPressable>
       </>}
+      <View style={{ marginHorizontal: -20, marginTop: 40 }}><StoreFooter /></View>
     </ScrollView>
   </View>;
 }

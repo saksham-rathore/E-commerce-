@@ -8,6 +8,7 @@ import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { EditorialIcon } from '@/components/EditorialIcon';
+import { StoreFooter } from '@/components/StoreFooter';
 import { Text } from '@/components/AppText';
 import { PRODUCTS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
@@ -85,7 +86,7 @@ export default function ProductDetailScreen() {
       <Text className="text-[11px] tracking-[1.8px] text-obsidian font-medium">SS COLLECTIONS</Text>
       <AnimatedPressable onPress={share} accessibilityLabel="Share product" className="w-11 h-11 items-end justify-center"><Share2 size={19} color="#1A1A1A" strokeWidth={1.5} /></AnimatedPressable>
     </View>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 20) + 35 }}>
+    <ScrollView showsVerticalScrollIndicator={false}>
       <View className="bg-surface-muted">
         <ScrollView ref={galleryRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onGalleryScroll}>
           {product.images.map((uri, index) => <Image key={`${product.id}-${index}`} source={{ uri }} style={{ width: galleryWidth, height: galleryWidth * 1.05 }} contentFit="cover" transition={250} />)}
@@ -116,6 +117,7 @@ export default function ProductDetailScreen() {
         <AnimatedPressable onPress={() => setDeliveryOpen((open) => !open)} className="py-5 mt-6 border-y border-hairline flex-row items-center justify-between"><Text className="text-sm text-obsidian">Delivery & Returns</Text>{deliveryOpen ? <ChevronDown size={18} color="#1A1A1A" /> : <ChevronRight size={18} color="#1A1A1A" />}</AnimatedPressable>
         {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery: {delivery === 0 ? 'complimentary' : formatCurrency(delivery)}. {product.returnEligible === false ? 'This product is final sale.' : 'Returns are available within 3 days of delivery.'} Confirm details with the seller before ordering.</Text></View>}
       </Animated.View>
+      <StoreFooter />
     </ScrollView>
     {sizeGuideOpen && (
       <View style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'flex-end', zIndex: 20 }}>

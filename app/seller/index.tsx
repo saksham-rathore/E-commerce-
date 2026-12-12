@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { BrandMark } from '@/components/BrandMark';
+import { StoreFooter } from '@/components/StoreFooter';
 import { apiRequest } from '@/lib/api';
 import { deleteSellerProduct, loginSeller, registerSeller, sellerSession } from '@/lib/seller';
 import { useCatalogStore } from '@/store/useCatalogStore';
@@ -103,7 +104,7 @@ export default function SellerScreen() {
       <BrandMark compact />
       <View style={{ width: 21 }} />
     </View>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 0 }}>
       <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta">SELLER ACCESS</Text>
       <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginTop: 6 }}>The studio.</Text>
       {loading ? <Text className="mt-8 text-ash">Checking seller access…</Text> : signedIn ? <>
@@ -146,6 +147,7 @@ export default function SellerScreen() {
         </View>
       </>}
       {!!error && <View className="mt-5 border-l-2 border-terracotta pl-3"><Text className="text-xs text-terracotta">{error}</Text><AnimatedPressable onPress={load} className="mt-2"><Text className="text-xs font-bold text-obsidian">Retry connection</Text></AnimatedPressable></View>}
+      <View style={{ marginHorizontal: -20, marginTop: 40 }}><StoreFooter /></View>
     </ScrollView>
   </View>;
 }

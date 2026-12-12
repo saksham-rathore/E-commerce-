@@ -8,6 +8,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { StoreFooter } from '@/components/StoreFooter';
 import { useStore } from '@/store/useStore';
 import { formatCurrencyExact } from '@/utils/format';
 
@@ -42,7 +43,7 @@ export default function OrdersScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ padding: 20, paddingBottom: 40, gap: 14 }}
+        contentContainerStyle={{ padding: 20, paddingBottom: 0, gap: 14 }}
       >
         {orders.length === 0 ? (
           <Animated.View
@@ -126,6 +127,7 @@ export default function OrdersScreen() {
             </Animated.View>
           ))
         )}
+        <View style={{ marginHorizontal: -20, marginTop: 24 }}><StoreFooter /></View>
       </ScrollView>
     </View>
   );

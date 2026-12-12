@@ -8,6 +8,7 @@ import { Text, TextInput } from '@/components/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { StoreFooter } from '@/components/StoreFooter';
 import { CATEGORIES } from '@/data/catalog';
 import { API_BASE, resolveImage } from '@/lib/api';
 import { apiRequest } from '@/lib/api';
@@ -163,7 +164,7 @@ export default function SellerProductScreen() {
       <AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back"><ArrowLeft size={21} color="#1A1A1A" /></AnimatedPressable>
       <Text className="text-sm font-bold text-obsidian">{id ? 'Edit product' : 'New product'}</Text>
     </View>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: 0 }}>
       <Text className="text-[10px] tracking-[2px] font-bold text-terracotta">YOUR COLLECTION</Text>
       <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginBottom: 24 }}>{id ? 'Refine this piece.' : 'Add something new.'}</Text>
       <Text className="text-xs font-bold text-obsidian mb-2">Photos · {images.length}/8</Text>
@@ -201,6 +202,7 @@ export default function SellerProductScreen() {
       {field('Details · comma separated', details, setDetails, 'Cotton, Hand wash cold', true)}
       {!!error && <Text className="text-xs text-terracotta mb-4">{error}</Text>}
       <AnimatedPressable onPress={save} disabled={busy} className="bg-obsidian py-4 items-center"><Text className="text-sm font-bold text-white">{busy ? 'Working…' : id ? 'Save changes' : 'Publish product'}</Text></AnimatedPressable>
+      <View style={{ marginHorizontal: -20, marginTop: 40 }}><StoreFooter /></View>
     </ScrollView>
   </KeyboardAvoidingView>;
 }

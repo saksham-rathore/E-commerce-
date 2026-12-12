@@ -6,6 +6,7 @@ import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { StoreFooter } from '@/components/StoreFooter';
 import { Text } from '@/components/AppText';
 
 const pages = [
@@ -33,6 +34,7 @@ export default function OnboardingScreen() {
         <Text className="text-sm text-charcoal leading-6 mt-4">{page.body}</Text>
         <View className="flex-row gap-1.5 mt-8">{pages.map((_, i) => <View key={i} style={{ width: i === index ? 28 : 8, height: 3, backgroundColor: i === index ? '#1A1A1A' : '#E6E6E6' }} />)}</View>
       </View>
+      <StoreFooter />
     </ScrollView>
     <View className="px-6 pt-4" style={{ paddingBottom: Math.max(insets.bottom, 18) }}><AnimatedPressable onPress={() => index === pages.length - 1 ? void finish() : setIndex(index + 1)} className="h-14 bg-obsidian flex-row items-center justify-between px-5"><Text className="text-sm font-bold text-white">{index === pages.length - 1 ? 'Start exploring' : 'Continue'}</Text><ArrowRight size={18} color="#FFFFFF" /></AnimatedPressable></View>
   </View>;
