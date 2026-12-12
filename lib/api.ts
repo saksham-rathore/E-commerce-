@@ -1,11 +1,15 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { Product } from '@/types/store';
+import { resolveApiBase } from '@/utils/apiBase';
 
-const configured = process.env.EXPO_PUBLIC_API_URL;
 const metroHost = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost;
-const host = metroHost?.split(':')[0] || (Platform.OS === 'android' ? '10.0.2.2' : 'localhost');
-export const API_BASE = (configured || `http://${host}:4000`).replace(/\/$/, '');
+export const API_BASE = resolveApiBase({
+  platform: Platform.OS,
+  configured: process.env.EXPO_PUBLIC_API_URL,
+  browserHostname: Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hostname : undefined,
+  metroHost,
+});
 
 export function resolveImage(path: string) {
   return path.startsWith('/uploads/') ? API_BASE + path : path;
@@ -29,6 +33,9 @@ export async function apiRequest<T>(path: string, options: { method?: string; to
     return result as T;
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') throw new Error('The server did not respond. Check the API connection.');
+    if (error instanceof Error && /Failed to fetch|Network request failed|Load failed/i.test(error.message)) {
+      throw new Error('Could not reach the store server. Check the connection and try again.');
+    }
     throw error;
   } finally {
     clearTimeout(timeout);

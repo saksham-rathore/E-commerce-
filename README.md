@@ -15,6 +15,8 @@ npm start
 
 To view the Android-sized storefront on the laptop, run `npm run web -- --port 8083` in another terminal and open `http://localhost:8083`. Keep the API terminal open for seller products.
 
+For a mobile browser on the same Wi-Fi, open `http://YOUR_COMPUTER_IP:8083`. The site connects to the API at `http://YOUR_COMPUTER_IP:4000`, so keep both servers running. A publicly hosted website needs `EXPO_PUBLIC_API_URL` set to a publicly reachable HTTPS API.
+
 The API creates `server/private/setup-key.txt` on first start. Open **Account → Seller studio**, enter that key, and create the only seller account with a password of at least 12 characters. The seller can upload photos, publish new products, and edit or remove all starter products too. Price, original price, delivery charge, and 3-day return availability are editable per product. The laptop browser keeps the seller session in that tab; Android uses SecureStore.
 
 For Expo Go on a phone, connect the phone and computer to the same network. If Expo cannot determine the API address, put `EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_IP:4000` in an ignored `.env.local` file and reload Expo Go. This is a local development server. A public deployment needs HTTPS and persistent storage.

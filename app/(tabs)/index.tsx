@@ -69,6 +69,7 @@ export default function HomeScreen() {
       </View>
       <AnimatedPressable onPress={() => go('/(tabs)/discover')} accessibilityLabel="Search the collection" className="mx-3 mb-3 h-11 rounded-full border border-[#AFAFAF] px-5 flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 12, color: '#666666' }}>Search the collection</Text><EditorialIcon name="search" size={17} /></AnimatedPressable>
     </View>
+    {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="px-5 py-3 border-b border-hairline bg-white"><Text className="text-xs text-obsidian underline">Live products unavailable. Tap to retry.</Text></AnimatedPressable>}
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} decelerationRate="normal" refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refreshFromPull()} />}>
       <View style={{ height: heroHeight, overflow: 'hidden', backgroundColor: '#D7D2CC' }}>
         <Animated.View style={[{ width: '100%', height: '100%' }, imageMotion]}><Image source={{ uri: EDITORIAL_COLLECTIONS[0].image }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} /></Animated.View>
@@ -87,7 +88,7 @@ export default function HomeScreen() {
       </Animated.View>
       <View className="px-5 pt-7 pb-5 flex-row justify-between items-end"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Explore the edit</Text><AnimatedPressable onPress={() => go('/(tabs)/discover')} className="border-b border-black pb-1"><Text style={{ fontFamily: face, fontSize: 12, color: '#1A1A1A' }}>View all</Text></AnimatedPressable></View>
       <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={{ uri: item.image }} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" transition={250} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
-      <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text>{catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mt-2 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}</View>
+      <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text></View>
       <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
       <StoreFooter />
     </Animated.ScrollView>
