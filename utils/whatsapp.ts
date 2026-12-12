@@ -25,7 +25,6 @@ export function productWhatsAppUrl(product: Product, size: string, color: Produc
     `Delivery within: ${product.deliveryDays ?? STANDARD_DELIVERY_DAYS} days`,
     `Estimated total: ${formatCurrency(itemPrice + delivery)}`,
     `Product ID: ${product.id}`,
-    `Returns: ${product.returnEligible === false ? 'Unavailable (final sale)' : 'Within 3 days of delivery'}`,
     '',
     'Please confirm availability and delivery details.',
   ].join('\n');
@@ -34,7 +33,7 @@ export function productWhatsAppUrl(product: Product, size: string, color: Produc
 
 export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: number, total: number) {
   const lines = items.map((item, index) =>
-    `${index + 1}. ${item.name} · Size ${item.size} · ${item.color.name} · Qty ${item.quantity} · ${formatCurrency(item.price * item.quantity)} · Delivery ${shipping === 0 ? 'Free' : formatCurrency((item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity)} · ${item.returnEligible === false ? 'Final sale' : '3-day returns'} · ID ${item.productId}`
+    `${index + 1}. ${item.name} · Size ${item.size} · ${item.color.name} · Qty ${item.quantity} · ${formatCurrency(item.price * item.quantity)} · Delivery ${shipping === 0 ? 'Free' : formatCurrency((item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity)} · ID ${item.productId}`
   );
   const deliveryDays = items.reduce((longest, item) => Math.max(longest, item.deliveryDays ?? STANDARD_DELIVERY_DAYS), 0);
   const discount = Math.max(0, subtotal + shipping - total);

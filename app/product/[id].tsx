@@ -121,8 +121,8 @@ export default function ProductDetailScreen() {
           <AnimatedPressable onPress={() => setDescriptionOpen((open) => !open)} className="self-start border-b border-obsidian pb-1 mt-3"><Text className="text-xs text-obsidian">{descriptionOpen ? 'Read Less' : 'Read More'}</Text></AnimatedPressable>
         </Animated.View>
         <View className="mt-7 border-t border-hairline">{product.details.map((detail) => <Text key={detail} className="text-xs text-ash leading-5 mt-2">{detail}</Text>)}</View>
-        <AnimatedPressable onPress={() => setDeliveryOpen((open) => !open)} className="py-5 mt-6 border-y border-hairline flex-row items-center justify-between"><Text className="text-sm text-obsidian">Delivery & Returns</Text>{deliveryOpen ? <ChevronDown size={18} color="#1A1A1A" /> : <ChevronRight size={18} color="#1A1A1A" />}</AnimatedPressable>
-        {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery within {deliveryDays} days · {delivery === 0 ? 'Free delivery' : `${formatCurrency(delivery)} per item`}. {product.returnEligible === false ? 'This product is final sale.' : 'Returns are available within 3 days of delivery.'}</Text></View>}
+        <AnimatedPressable onPress={() => setDeliveryOpen((open) => !open)} className="py-5 mt-6 border-y border-hairline flex-row items-center justify-between"><Text className="text-sm text-obsidian">Delivery</Text>{deliveryOpen ? <ChevronDown size={18} color="#1A1A1A" /> : <ChevronRight size={18} color="#1A1A1A" />}</AnimatedPressable>
+        {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery within {deliveryDays} days · {delivery === 0 ? 'Free delivery' : `${formatCurrency(delivery)} per item`}.</Text></View>}
       </Animated.View>
       <StoreFooter />
     </ScrollView>

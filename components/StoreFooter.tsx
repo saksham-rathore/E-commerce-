@@ -1,20 +1,77 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { Mail, Minus, Phone, Plus } from 'lucide-react-native';
 import { Text } from '@/components/AppText';
+import { SocialIcon } from '@/components/SocialIcon';
+
+const contactLinks = {
+  whatsapp: 'https://wa.me/917999331647?text=Hello%20SS%20Collections%2C%20I%20need%20help.',
+  phone: 'tel:+917999331647',
+  email: 'mailto:dr009148@gmail.com',
+  instagram: 'https://www.instagram.com/ss_girls_collection_esagarh/',
+  messenger: 'https://m.me/deepak.rathore.447778',
+};
+
+function ContactLink({ label, detail, url, icon }: { label: string; detail: string; url: string; icon: React.ReactNode }) {
+  return (
+    <Pressable
+      onPress={() => void Linking.openURL(url)}
+      accessibilityRole="link"
+      accessibilityLabel={`${label}: ${detail}`}
+      style={{ minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 }}
+    >
+      <View style={{ width: 24, alignItems: 'center' }}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={{ fontSize: 13, fontWeight: '500', color: '#1A1A1A' }}>{label}</Text>
+        <Text style={{ fontSize: 12, color: '#595959', marginTop: 2 }}>{detail}</Text>
+      </View>
+    </Pressable>
+  );
+}
 
 export function StoreFooter() {
+  const [helpOpen, setHelpOpen] = useState(true);
+  const [connectOpen, setConnectOpen] = useState(true);
+
   return (
-    <View style={{ width: '100%', minHeight: 280, backgroundColor: '#F8F8F8', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 24, paddingVertical: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
-      <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Collections</Text>
-      <Text style={{ fontSize: 13, fontWeight: '500', lineHeight: 23, color: '#333333', textAlign: 'center', marginTop: 18 }}>
-        Main Market, near Guru Mandir{'\n'}
-        Inside the main gate, Isagarh{'\n'}
-        District Ashok Nagar, Madhya Pradesh
-      </Text>
-      <Pressable onPress={() => void Linking.openURL('tel:+917999331647')} accessibilityRole="link" accessibilityLabel="Call SS Collections at 7999331647" style={{ marginTop: 22, borderBottomWidth: 1, borderBottomColor: '#1A1A1A', paddingBottom: 3 }}>
-        <Text style={{ fontSize: 13, fontWeight: '500', color: '#1A1A1A' }}>Call 7999331647</Text>
-      </Pressable>
+    <View style={{ width: '100%', backgroundColor: '#F8F8F8', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
+      <View style={{ width: '100%', maxWidth: 440 }}>
+        <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
+        <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Collections</Text>
+        <Text style={{ fontSize: 13, fontWeight: '500', lineHeight: 23, color: '#333333', textAlign: 'center', marginTop: 18, marginBottom: 30 }}>
+          Main Market, near Guru Mandir{'\n'}
+          Main Gate, Isagarh{'\n'}
+          District Ashok Nagar, Madhya Pradesh - 473335
+        </Text>
+
+        <View style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC' }}>
+          <Pressable onPress={() => setHelpOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 14, fontWeight: '500', color: '#1A1A1A' }}>Help</Text>
+            {helpOpen ? <Minus size={17} color="#1A1A1A" strokeWidth={1.4} /> : <Plus size={17} color="#1A1A1A" strokeWidth={1.4} />}
+          </Pressable>
+          {helpOpen && (
+            <View style={{ paddingBottom: 18 }}>
+              <Text style={{ fontSize: 12, lineHeight: 19, color: '#595959', marginBottom: 8 }}>Questions about an order, size or delivery? Contact the seller.</Text>
+              <ContactLink label="WhatsApp" detail="Chat with us" url={contactLinks.whatsapp} icon={<SocialIcon name="whatsapp" />} />
+              <ContactLink label="Call" detail="7999331647" url={contactLinks.phone} icon={<Phone size={21} color="#1A1A1A" strokeWidth={1.5} />} />
+              <ContactLink label="Email" detail="dr009148@gmail.com" url={contactLinks.email} icon={<Mail size={21} color="#1A1A1A" strokeWidth={1.5} />} />
+            </View>
+          )}
+        </View>
+
+        <View style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC', borderBottomWidth: 1, borderBottomColor: '#DCDCDC' }}>
+          <Pressable onPress={() => setConnectOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: connectOpen }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Text style={{ fontSize: 14, fontWeight: '500', color: '#1A1A1A' }}>Connect</Text>
+            {connectOpen ? <Minus size={17} color="#1A1A1A" strokeWidth={1.4} /> : <Plus size={17} color="#1A1A1A" strokeWidth={1.4} />}
+          </Pressable>
+          {connectOpen && (
+            <View style={{ paddingBottom: 18 }}>
+              <ContactLink label="Instagram" detail="@ss_girls_collection_esagarh" url={contactLinks.instagram} icon={<SocialIcon name="instagram" />} />
+              <ContactLink label="Messenger" detail="@deepak.rathore.447778" url={contactLinks.messenger} icon={<SocialIcon name="messenger" />} />
+            </View>
+          )}
+        </View>
+      </View>
     </View>
   );
 }
