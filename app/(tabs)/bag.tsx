@@ -9,7 +9,7 @@ import {
   Zap,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, View } from 'react-native';
+import { Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import Animated, {
   FadeIn,
@@ -38,9 +38,11 @@ import { bagWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function BagScreen() {
   const insets = useSafeAreaInsets();
+  const { height: viewportHeight } = useWindowDimensions();
   const router = useRouter();
   const [openingOrder, setOpeningOrder] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(130);
 
   const bag = useStore((s) => s.bag);
   const wishlist = useStore((s) => s.wishlist);
@@ -104,7 +106,7 @@ export default function BagScreen() {
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
       {/* Header */}
-      <View className="px-5 pt-2 pb-5 flex-row items-end justify-between border-b border-hairline">
+      <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)} className="px-5 pt-2 pb-5 flex-row items-end justify-between border-b border-hairline">
         <View>
           <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 justify-center mb-1"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
           <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
@@ -130,31 +132,28 @@ export default function BagScreen() {
         >
           <Animated.View
             entering={FadeInDown.duration(360)}
-            className="mx-5 mt-6 py-12 border-b border-hairline items-center"
+            style={{ minHeight: Math.max(390, viewportHeight - insets.top - 8 - headerHeight), paddingHorizontal: 24, paddingVertical: 48, alignItems: 'center', justifyContent: 'center' }}
           >
-            <View className="w-16 h-16 border border-hairline items-center justify-center mb-5">
-              <EditorialIcon name="cart" size={28} />
-            </View>
-            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 27, color: '#1A1A1A' }}>
-              A little room for something new.
+            <EditorialIcon name="cart" size={23} />
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 27, lineHeight: 35, color: '#1A1A1A', textAlign: 'center', marginTop: 22 }}>
+              Your bag is empty.
             </Text>
-            <Text className="text-xs text-ash text-center mt-1.5 leading-5 max-w-[260px]">
-              Find a piece you love, then add your size and colour.
+            <Text style={{ fontSize: 12, lineHeight: 20, color: '#777777', textAlign: 'center', marginTop: 8, maxWidth: 260 }}>
+              Discover something you love, then choose your size and colour.
             </Text>
             <AnimatedPressable
               haptic
-              onPress={() => router.push('/(tabs)')}
-              className="mt-5 bg-obsidian px-6 py-3.5 flex-row items-center gap-2"
+              onPress={() => router.push('/(tabs)/discover')}
+              style={{ marginTop: 28, minWidth: 220, height: 48, paddingHorizontal: 22, backgroundColor: '#1A1A1A', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}
             >
-              <Text className="text-xs font-bold tracking-wider text-white">
-                Explore the collection
-              </Text>
+              <Text style={{ fontSize: 12, fontWeight: '500', color: '#FFFFFF' }}>Explore collection</Text>
+              <ArrowRight size={15} color="#FFFFFF" strokeWidth={1.5} />
             </AnimatedPressable>
           </Animated.View>
 
-          <View className="mt-7">
-            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, color: '#1A1A1A', marginHorizontal: 20, marginBottom: 15 }}>
-              Start with these
+          <View style={{ borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingTop: 30, paddingBottom: 20 }}>
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 23, color: '#1A1A1A', marginHorizontal: 20, marginBottom: 18 }}>
+              Pieces to explore
             </Text>
             <ScrollView
               horizontal
