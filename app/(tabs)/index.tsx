@@ -11,6 +11,7 @@ import { Text } from '@/components/AppText';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
 import { StoreSidebar } from '@/components/StoreSidebar';
+import { StoreFooter } from '@/components/StoreFooter';
 import { EDITORIAL_COLLECTIONS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
@@ -60,7 +61,7 @@ export default function HomeScreen() {
       </View>
       <AnimatedPressable onPress={() => go('/(tabs)/discover')} accessibilityLabel="Search the collection" className="mx-3 mb-3 h-11 rounded-full border border-[#AFAFAF] px-5 flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 12, color: '#666666' }}>Search the collection</Text><EditorialIcon name="search" size={17} /></AnimatedPressable>
     </View>
-    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} decelerationRate="normal" contentContainerStyle={{ paddingBottom: 60 }}>
+    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} decelerationRate="normal">
       <View style={{ height: heroHeight, overflow: 'hidden', backgroundColor: '#D7D2CC' }}>
         <Animated.View style={[{ width: '100%', height: '100%' }, imageMotion]}><Image source={{ uri: EDITORIAL_COLLECTIONS[0].image }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} /></Animated.View>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 230, backgroundColor: 'rgba(16,16,16,0.4)' }} />
@@ -80,7 +81,7 @@ export default function HomeScreen() {
       <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={{ uri: item.image }} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" transition={250} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
       <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text></View>
       <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
-      <View className="px-5 pt-12 pb-3 items-center"><Text style={{ fontFamily: faceMedium, fontSize: 18, letterSpacing: 1, color: '#1A1A1A' }}>SS COLLECTIONS</Text><Text style={{ fontFamily: face, fontSize: 11, color: '#777777', marginTop: 9 }}>Style is personal. Shop directly with our seller.</Text></View>
+      <StoreFooter />
     </Animated.ScrollView>
     <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
   </View>;

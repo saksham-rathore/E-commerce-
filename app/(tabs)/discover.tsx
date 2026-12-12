@@ -11,6 +11,7 @@ import type { DepartmentFilter } from '@/components/DepartmentTabs';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
 import { StoreSidebar } from '@/components/StoreSidebar';
+import { StoreFooter } from '@/components/StoreFooter';
 import { CATEGORIES } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
@@ -133,7 +134,7 @@ export default function DiscoverScreen() {
       {/* Results Grid */}
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 32, gap: 18 }}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 18 }}
       >
         {rows.length === 0 ? (
           <Animated.View
@@ -189,6 +190,7 @@ export default function DiscoverScreen() {
             </View>
           ))
         )}
+        <View style={{ marginHorizontal: -20, marginTop: 20 }}><StoreFooter /></View>
       </ScrollView>
       <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} controls={{ department: selectedDepartment, category: selectedCategory, onDepartment: setSelectedDepartment, onCategory: setSelectedCategory, saved: viewTab === 'saved', savedCount: wishlist.length, onSavedToggle: () => setViewTab((current) => current === 'saved' ? 'catalog' : 'saved'), sortLabel: sortLabel[sortBy], onSort: cycleSort }} />
     </View>
