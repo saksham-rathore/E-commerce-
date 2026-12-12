@@ -42,7 +42,9 @@ export default function SellerProductScreen() {
   const [department, setDepartment] = useState<ProductDepartment>('Girls');
   const [price, setPrice] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
-  const [deliveryCharge, setDeliveryCharge] = useState('0');
+  const [deliveryCharge, setDeliveryCharge] = useState('30');
+  const [deliveryDays, setDeliveryDays] = useState('7');
+  const [sizeStep, setSizeStep] = useState('20');
   const [returnEligible, setReturnEligible] = useState(true);
   const [description, setDescription] = useState('');
   const [fit, setFit] = useState('');
@@ -81,7 +83,9 @@ export default function SellerProductScreen() {
     setDepartment(existing.department || 'Girls');
     setPrice(String(existing.price));
     setOriginalPrice(existing.originalPrice == null ? '' : String(existing.originalPrice));
-    setDeliveryCharge(String(existing.deliveryCharge ?? 0));
+    setDeliveryCharge(String(existing.deliveryCharge ?? 30));
+    setDeliveryDays(String(existing.deliveryDays ?? 7));
+    setSizeStep(String(existing.sizeStep ?? 20));
     setReturnEligible(existing.returnEligible !== false);
     setDescription(existing.description);
     setFit(existing.fit);
@@ -121,9 +125,16 @@ export default function SellerProductScreen() {
       const amount = Number(price);
       const compareAmount = originalPrice.trim() ? Number(originalPrice) : null;
       const deliveryAmount = Number(deliveryCharge);
+      const days = Number(deliveryDays);
+      const step = Number(sizeStep);
+      const sizeOptions = entries(sizes);
+      const baseSize = sizeOptions.includes('S') ? 'S' : sizeOptions[0];
       if (!Number.isFinite(amount) || amount <= 0) throw new Error('Enter a valid price.');
       if (compareAmount !== null && (!Number.isFinite(compareAmount) || compareAmount <= amount)) throw new Error('Original price must be higher than the selling price, or leave it blank.');
       if (!Number.isFinite(deliveryAmount) || deliveryAmount < 0) throw new Error('Enter a valid delivery charge.');
+      if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('Enter delivery days from 1 to 30.');
+      if (!Number.isFinite(step) || step < 0 || step > 10000) throw new Error('Enter a valid price increase per size.');
+      if (!baseSize || amount - sizeOptions.indexOf(baseSize) * step <= 0) throw new Error('The smallest size needs a price above ₹0.');
       const colors = entries(colorVariants).map((entry) => {
         const separator = entry.lastIndexOf(':');
         const name = entry.slice(0, separator).trim();
@@ -134,9 +145,9 @@ export default function SellerProductScreen() {
       if (colors.length < 1 || colors.length > 8) throw new Error('Add 1 to 8 colours.');
       if (!id && images.length < colors.length) throw new Error('Add one photo per colour, in the same order as the colours.');
       await saveSellerProduct({
-        name: name.trim(), subtitle: subtitle.trim(), category, department, price: amount, originalPrice: compareAmount, deliveryCharge: deliveryAmount, returnEligible,
+        name: name.trim(), subtitle: subtitle.trim(), category, department, price: amount, baseSize, sizeStep: step, originalPrice: compareAmount, deliveryCharge: deliveryAmount, deliveryDays: days, returnEligible,
         description: description.trim(), fit: fit.trim() || 'Regular fit', featured,
-        details: entries(details), sizes: entries(sizes),
+        details: entries(details), sizes: sizeOptions,
         colors,
         images,
       }, token, id);
@@ -183,10 +194,10 @@ export default function SellerProductScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, marginBottom: 20 }}>
         {categories.map((option) => <AnimatedPressable key={option} onPress={() => setCategory(option)} className={`py-2 border-b-2 ${category === option ? 'border-terracotta' : 'border-transparent'}`}><Text className={`text-xs ${category === option ? 'font-bold text-obsidian' : 'text-ash'}`}>{option}</Text></AnimatedPressable>)}
       </ScrollView>
-      {moneyField('Selling price (₹)', price, setPrice, 1)}
-      <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Original price (₹) · optional</Text><TextInput value={originalPrice} onChangeText={setOriginalPrice} keyboardType="decimal-pad" placeholder="Leave blank if there is no discount" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
-      {moneyField('Delivery charge (₹)', deliveryCharge, setDeliveryCharge, 0)}
-      <Text className="text-xs text-ash -mt-3 mb-5">Set delivery to ₹0 for free delivery. Tap − or + to change by ₹10.</Text>
+      {moneyField(`Selling price for ${entries(sizes).includes('S') ? 'S' : entries(sizes)[0] || 'base size'} (₹)`, price, setPrice, 1)}
+      <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Regular price (₹) · optional</Text><TextInput value={originalPrice} onChangeText={setOriginalPrice} keyboardType="decimal-pad" placeholder="Leave blank if there is no offer" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
+      {moneyField('Delivery per item (₹)', deliveryCharge, setDeliveryCharge, 0)}
+      <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Delivery within (days)</Text><TextInput value={deliveryDays} onChangeText={setDeliveryDays} keyboardType="number-pad" placeholder="7" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
       <Text className="text-xs font-bold text-obsidian mb-2">Returns</Text>
       <View className="flex-row gap-2 mb-5"><AnimatedPressable onPress={() => setReturnEligible(true)} className={`flex-1 p-3 border ${returnEligible ? 'bg-obsidian border-obsidian' : 'bg-surface border-hairline'}`}><Text className={`text-xs font-bold ${returnEligible ? 'text-white' : 'text-obsidian'}`}>3-day returns</Text></AnimatedPressable><AnimatedPressable onPress={() => setReturnEligible(false)} className={`flex-1 p-3 border ${returnEligible ? 'bg-surface border-hairline' : 'bg-obsidian border-obsidian'}`}><Text className={`text-xs font-bold ${returnEligible ? 'text-obsidian' : 'text-white'}`}>Final sale</Text></AnimatedPressable></View>
       {field('Description', description, setDescription, 'Tell buyers about the piece and how it feels.', true)}
@@ -196,7 +207,8 @@ export default function SellerProductScreen() {
         <Text className="text-xs text-obsidian">Feature this piece on the home screen</Text>
       </AnimatedPressable>
       {field('Sizes · smallest to largest, comma separated', sizes, setSizes, 'XS, S, M, L')}
-      <Text className="text-xs text-ash -mt-3 mb-5">Size prices: {entries(sizes).map((size, index) => `${size} ${formatCurrency(Math.max(0, Number(price) || 0) + surchargeForSizeIndex(index))}`).join('  ·  ')}</Text>
+      {moneyField('Increase per size (₹)', sizeStep, setSizeStep, 0)}
+      <Text className="text-xs text-ash -mt-3 mb-5">Size prices: {entries(sizes).map((size, index, options) => `${size} ${formatCurrency(Math.max(0, Number(price) || 0) + surchargeForSizeIndex(index, options.includes('S') ? options.indexOf('S') : 0, Number(sizeStep) || 0))}`).join('  ·  ')}</Text>
       {field('Colours · name:#HEX, comma separated', colorVariants, setColorVariants, 'Sand:#C9B89D, Ink:#26272B')}
       <View className="flex-row gap-3 -mt-2 mb-5">{entries(colorVariants).map((entry) => { const [name, hex] = entry.split(':'); return /^#[0-9a-fA-F]{6}$/.test(hex?.trim() || '') ? <View key={entry} className="flex-row items-center gap-1"><View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: hex.trim(), borderWidth: 1, borderColor: '#E6E6E6' }} /><Text className="text-[11px] text-ash">{name.trim()}</Text></View> : null; })}</View>
       {field('Details · comma separated', details, setDetails, 'Cotton, Hand wash cold', true)}

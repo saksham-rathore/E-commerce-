@@ -70,11 +70,16 @@ test('only one seller can claim the account and only that seller can manage prod
     const created = await call('/seller/products', 'POST', product, token);
     assert.equal(created.status, 201);
     assert.equal(created.data.product.returnEligible, true);
+    assert.equal(created.data.product.baseSize, 'S');
+    assert.equal(created.data.product.sizeStep, 20);
+    assert.equal(created.data.product.deliveryDays, 7);
     assert.equal(created.data.product.colors.length, 2);
     assert.equal((await call('/products')).data.products.length, 12);
-    const edited = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 550, deliveryCharge: 0, returnEligible: false }, token);
+    const edited = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 550, sizeStep: 30, deliveryDays: 9, deliveryCharge: 0, returnEligible: false }, token);
     assert.equal(edited.data.product.price, 550);
     assert.equal(edited.data.product.deliveryCharge, 0);
+    assert.equal(edited.data.product.sizeStep, 30);
+    assert.equal(edited.data.product.deliveryDays, 9);
     assert.equal(edited.data.product.returnEligible, false);
     assert.equal((await call('/products')).data.products[0].returnEligible, false);
     const raised = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 590, deliveryCharge: 79, returnEligible: true }, token);

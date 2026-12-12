@@ -1,7 +1,7 @@
 import { BagItem, Product, ProductColor } from '@/types/store';
-import { formatCurrency } from '@/utils/format';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE } from '@/store/useStore';
-import { priceForSize } from '@/utils/pricing';
+import { formatCurrency, formatCurrencyExact } from '@/utils/format';
+import { STANDARD_DELIVERY_DAYS, STANDARD_SHIPPING_FEE } from '@/utils/bagTotals';
+import { originalPriceForSize, priceForSize } from '@/utils/pricing';
 
 export const SELLER_WHATSAPP_NUMBER = '917999331647';
 const chatLink = (message: string) =>
@@ -9,7 +9,8 @@ const chatLink = (message: string) =>
 
 export function productWhatsAppUrl(product: Product, size: string, color: ProductColor) {
   const itemPrice = priceForSize(product, size);
-  const delivery = itemPrice >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+  const delivery = product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+  const regularPrice = originalPriceForSize(product, size);
   const message = [
     'Hello SS girls collections, I would like to buy:',
     `Product: ${product.name}`,
@@ -19,8 +20,10 @@ export function productWhatsAppUrl(product: Product, size: string, color: Produc
     `Fit: ${product.fit}`,
     `Details: ${product.description}`,
     `Price (${size}): ${formatCurrency(itemPrice)}`,
+    ...(regularPrice == null ? [] : [`Regular price: ${formatCurrency(regularPrice)}`]),
     `Delivery: ${delivery === 0 ? 'Free' : formatCurrency(delivery)}`,
-    `Total: ${formatCurrency(itemPrice + delivery)}`,
+    `Delivery within: ${product.deliveryDays ?? STANDARD_DELIVERY_DAYS} days`,
+    `Estimated total: ${formatCurrency(itemPrice + delivery)}`,
     `Product ID: ${product.id}`,
     `Returns: ${product.returnEligible === false ? 'Unavailable (final sale)' : 'Within 3 days of delivery'}`,
     '',
@@ -29,17 +32,20 @@ export function productWhatsAppUrl(product: Product, size: string, color: Produc
   return chatLink(message);
 }
 
-export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: number, total: number, express = false) {
+export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: number, total: number) {
   const lines = items.map((item, index) =>
-    `${index + 1}. ${item.name} · Size ${item.size} · ${item.color.name} · Qty ${item.quantity} · ${formatCurrency(item.price * item.quantity)} · ${item.returnEligible === false ? 'Final sale' : '3-day returns'} · ID ${item.productId}`
+    `${index + 1}. ${item.name} · Size ${item.size} · ${item.color.name} · Qty ${item.quantity} · ${formatCurrency(item.price * item.quantity)} · Delivery ${shipping === 0 ? 'Free' : formatCurrency((item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity)} · ${item.returnEligible === false ? 'Final sale' : '3-day returns'} · ID ${item.productId}`
   );
+  const deliveryDays = items.reduce((longest, item) => Math.max(longest, item.deliveryDays ?? STANDARD_DELIVERY_DAYS), 0);
+  const discount = Math.max(0, subtotal + shipping - total);
   return chatLink([
     'Hello SS girls collections, I would like to order:',
     ...lines,
-    `Subtotal: ${formatCurrency(subtotal)}`,
-    `Delivery service: ${express ? 'Express' : 'Standard'}`,
-    `Delivery: ${shipping === 0 ? 'Free' : formatCurrency(shipping)}`,
-    `Estimated total: ${formatCurrency(total)}`,
+    `Subtotal: ${formatCurrencyExact(subtotal)}`,
+    ...(discount > 0 ? [`Discount: -${formatCurrencyExact(discount)}`] : []),
+    `Delivery (${items.reduce((count, item) => count + item.quantity, 0)} items): ${shipping === 0 ? 'Free' : formatCurrencyExact(shipping)}`,
+    `Delivery within: ${deliveryDays} days`,
+    `Estimated total: ${formatCurrencyExact(total)}`,
     '',
     'Please confirm availability and delivery details.',
   ].join('\n'));

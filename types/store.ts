@@ -21,7 +21,10 @@ export interface Product {
   category: Exclude<ProductCategory, 'All'>;
   department?: ProductDepartment;
   price: number;
+  baseSize?: string;
+  sizeStep?: number;
   deliveryCharge?: number;
+  deliveryDays?: number;
   returnEligible?: boolean;
   originalPrice?: number;
   rating: number;
@@ -54,6 +57,7 @@ export interface BagItem {
   subtitle: string;
   price: number;
   deliveryCharge?: number;
+  deliveryDays?: number;
   returnEligible?: boolean;
   image: string;
   size: string;

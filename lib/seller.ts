@@ -11,8 +11,11 @@ export type SellerProductInput = {
   category: Exclude<ProductCategory, 'All'>;
   department: ProductDepartment;
   price: number;
+  baseSize: string;
+  sizeStep: number;
   originalPrice: number | null;
   deliveryCharge: number;
+  deliveryDays: number;
   returnEligible: boolean;
   description: string;
   fit: string;

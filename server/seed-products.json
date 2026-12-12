@@ -39,7 +39,7 @@
       "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -73,7 +73,7 @@
       "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -111,7 +111,7 @@
       "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -148,7 +148,7 @@
       "https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -181,7 +181,7 @@
       "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -217,7 +217,7 @@
       "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -253,7 +253,7 @@
       "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -290,7 +290,7 @@
       "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=1000&q=85"
     ],
     "department": "Girls",
-    "deliveryCharge": 99,
+    "deliveryCharge": 30,
     "returnEligible": true
   },
   {
@@ -302,7 +302,7 @@
     "sizes": ["S", "M", "L", "XL", "XXL"],
     "colors": [{"name": "White", "hex": "#F2F0E9"}, {"name": "Navy", "hex": "#24364B"}],
     "images": ["https://images.unsplash.com/photo-1598032895397-b9472444bf93?auto=format&fit=crop&w=1000&q=85"],
-    "deliveryCharge": 99, "returnEligible": true
+    "deliveryCharge": 30, "returnEligible": true
   },
   {
     "id": "ss-kids-knit", "name": "Little Days Knit", "subtitle": "Soft layers for play",
@@ -312,7 +312,7 @@
     "sizes": ["2-3Y", "4-5Y", "6-7Y", "8-9Y", "10-11Y"],
     "colors": [{"name": "Oat", "hex": "#CDBEAA"}, {"name": "Sage", "hex": "#8C9A83"}],
     "images": ["https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=1000&q=85"],
-    "deliveryCharge": 99, "returnEligible": true
+    "deliveryCharge": 30, "returnEligible": true
   },
   {
     "id": "ss-womens-layer", "name": "Soft Structure Blazer", "subtitle": "A polished light layer",
@@ -323,6 +323,6 @@
     "sizes": ["XS", "S", "M", "L", "XL"],
     "colors": [{"name": "Stone", "hex": "#BFB5A5"}, {"name": "Charcoal", "hex": "#444844"}],
     "images": ["https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=1000&q=85"],
-    "deliveryCharge": 99, "returnEligible": true
+    "deliveryCharge": 30, "returnEligible": true
   }
 ]

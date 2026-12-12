@@ -12,10 +12,10 @@ import { StoreFooter } from '@/components/StoreFooter';
 import { Text } from '@/components/AppText';
 import { PRODUCTS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
-import { FREE_SHIPPING_THRESHOLD, STANDARD_SHIPPING_FEE, useStore } from '@/store/useStore';
+import { STANDARD_DELIVERY_DAYS, STANDARD_SHIPPING_FEE, useStore } from '@/store/useStore';
 import { useToastStore } from '@/store/useToastStore';
 import { formatCurrency } from '@/utils/format';
-import { priceForSize } from '@/utils/pricing';
+import { baseSizeForProduct, originalPriceForSize, priceForSize } from '@/utils/pricing';
 import { colorForImageIndex, imageForColor, imageIndexForColor } from '@/utils/productVariants';
 import { productWhatsAppUrl } from '@/utils/whatsapp';
 
@@ -34,7 +34,7 @@ export default function ProductDetailScreen() {
   const addToBag = useStore((state) => state.addToBag);
   const recordView = useStore((state) => state.recordView);
   const showToast = useToastStore((state) => state.showToast);
-  const [size, setSize] = useState(product.sizes.includes('M') ? 'M' : product.sizes[0]);
+  const [size, setSize] = useState(baseSizeForProduct(product));
   const [colorName, setColorName] = useState(product.colors[0].name);
   const [imageIndex, setImageIndex] = useState(0);
   const galleryRef = useRef<ScrollViewInstance>(null);
@@ -44,14 +44,16 @@ export default function ProductDetailScreen() {
   const [buying, setBuying] = useState(false);
   useEffect(() => {
     if (!found) return;
-    setSize(found.sizes.includes('M') ? 'M' : found.sizes[0]);
+    setSize(baseSizeForProduct(found));
     setColorName(found.colors[0].name);
     setImageIndex(0);
     recordView(found.id);
   }, [found?.id, recordView]);
   const selectedColor = product.colors.find((item) => item.name === colorName) ?? product.colors[0];
   const price = priceForSize(product, size);
-  const delivery = price >= FREE_SHIPPING_THRESHOLD ? 0 : product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+  const regularPrice = originalPriceForSize(product, size);
+  const delivery = product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
+  const deliveryDays = product.deliveryDays ?? STANDARD_DELIVERY_DAYS;
   const onGalleryScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const nextImage = Math.round(event.nativeEvent.contentOffset.x / galleryWidth);
     setImageIndex(nextImage);
@@ -98,8 +100,13 @@ export default function ProductDetailScreen() {
           <View className="flex-1"><Text className="text-[21px] text-obsidian">{product.name}</Text></View>
           <AnimatedPressable onPress={() => toggleWishlist(product.id)} accessibilityLabel="Save product" className="w-10 h-10 items-end justify-center"><Heart size={20} color={wishlist.includes(product.id) ? '#9B7544' : '#1A1A1A'} fill={wishlist.includes(product.id) ? '#9B7544' : 'transparent'} strokeWidth={1.5} /></AnimatedPressable>
         </View>
-        <Text className="text-sm text-obsidian mt-2">{formatCurrency(price)}</Text>
-        <Text className="text-[11px] text-ash mt-1">Delivery {delivery === 0 ? 'complimentary' : formatCurrency(delivery)} · Confirm final total with seller</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+          <Text style={{ fontSize: 20, color: '#1A1A1A' }}>{formatCurrency(price)}</Text>
+          {regularPrice != null && <Text style={{ fontSize: 13, color: '#777777', textDecorationLine: 'line-through' }}>{formatCurrency(regularPrice)}</Text>}
+        </View>
+        <Text style={{ fontSize: 11, color: '#777777', marginTop: 4 }}>
+          {regularPrice != null ? `Offer price for size ${size} · Save ${formatCurrency(regularPrice - price)}` : `Price for size ${size}`}
+        </Text>
         <View className="mt-8"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Colours</Text><Text className="text-xs text-obsidian">{selectedColor.name}</Text></View>
           <View className="flex-row flex-wrap gap-2">{product.colors.map((color) => <AnimatedPressable key={color.name} onPress={() => selectColor(color.name)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: imageForColor(product, color.name) }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
         </View>
@@ -115,7 +122,7 @@ export default function ProductDetailScreen() {
         </Animated.View>
         <View className="mt-7 border-t border-hairline">{product.details.map((detail) => <Text key={detail} className="text-xs text-ash leading-5 mt-2">{detail}</Text>)}</View>
         <AnimatedPressable onPress={() => setDeliveryOpen((open) => !open)} className="py-5 mt-6 border-y border-hairline flex-row items-center justify-between"><Text className="text-sm text-obsidian">Delivery & Returns</Text>{deliveryOpen ? <ChevronDown size={18} color="#1A1A1A" /> : <ChevronRight size={18} color="#1A1A1A" />}</AnimatedPressable>
-        {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery: {delivery === 0 ? 'complimentary' : formatCurrency(delivery)}. {product.returnEligible === false ? 'This product is final sale.' : 'Returns are available within 3 days of delivery.'} Confirm details with the seller before ordering.</Text></View>}
+        {deliveryOpen && <View className="py-4"><Text className="text-xs text-charcoal leading-5">Delivery within {deliveryDays} days · {delivery === 0 ? 'Free delivery' : `${formatCurrency(delivery)} per item`}. {product.returnEligible === false ? 'This product is final sale.' : 'Returns are available within 3 days of delivery.'}</Text></View>}
       </Animated.View>
       <StoreFooter />
     </ScrollView>

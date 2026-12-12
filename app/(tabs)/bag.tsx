@@ -2,22 +2,17 @@ import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Check,
-  Sparkles,
   Tag,
   Truck,
   X,
-  Zap,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import Animated, {
   FadeIn,
   FadeInDown,
   LinearTransition,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,10 +24,9 @@ import { StoreSidebar } from '@/components/StoreSidebar';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import {
   calculateBagTotals,
-  FREE_SHIPPING_THRESHOLD,
   useStore,
 } from '@/store/useStore';
-import { formatCurrency, formatCurrencyExact } from '@/utils/format';
+import { formatCurrencyExact } from '@/utils/format';
 import { triggerErrorHaptic, triggerSuccessHaptic } from '@/utils/haptics';
 import { bagWhatsAppUrl } from '@/utils/whatsapp';
 
@@ -47,14 +41,12 @@ export default function BagScreen() {
   const bag = useStore((s) => s.bag);
   const wishlist = useStore((s) => s.wishlist);
   const appliedPromo = useStore((s) => s.appliedPromo);
-  const expressShipping = useStore((s) => s.expressShipping);
 
   const updateQuantity = useStore((s) => s.updateQuantity);
   const removeFromBag = useStore((s) => s.removeFromBag);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const applyPromoCode = useStore((s) => s.applyPromoCode);
   const removePromoCode = useStore((s) => s.removePromoCode);
-  const setExpressShipping = useStore((s) => s.setExpressShipping);
   const products = useCatalogStore((s) => s.products);
 
   const [promoInput, setPromoInput] = useState('');
@@ -63,21 +55,7 @@ export default function BagScreen() {
     message: string;
   } | null>(null);
 
-  const totals = calculateBagTotals(bag, appliedPromo, expressShipping);
-  const standardShipping = calculateBagTotals(bag, appliedPromo, false).shippingFee;
-  const expressShippingFee = calculateBagTotals(bag, appliedPromo, true).shippingFee;
-
-  const progressWidth = useSharedValue(totals.freeShippingProgress * 100);
-
-  useEffect(() => {
-    progressWidth.value = withTiming(totals.freeShippingProgress * 100, {
-      duration: 450,
-    });
-  }, [totals.freeShippingProgress, progressWidth]);
-
-  const progressBarStyle = useAnimatedStyle(() => ({
-    width: `${progressWidth.value}%`,
-  }));
+  const totals = calculateBagTotals(bag, appliedPromo);
 
   const handleApplyPromo = (codeOverride?: string) => {
     const code = codeOverride ?? promoInput;
@@ -95,7 +73,7 @@ export default function BagScreen() {
     if (openingOrder || bag.length === 0) return;
     setOpeningOrder(true);
     try {
-      await Linking.openURL(bagWhatsAppUrl(bag, totals.subtotal, totals.shippingFee, totals.total, expressShipping));
+      await Linking.openURL(bagWhatsAppUrl(bag, totals.subtotal, totals.shippingFee, totals.total));
     } catch {
       Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open this store on a device with WhatsApp.');
     } finally {
@@ -179,36 +157,16 @@ export default function BagScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 20) + 24 }}
           >
-            {/* Free Shipping Progress Banner */}
+            {/* Delivery policy */}
             <Animated.View
               entering={FadeIn.duration(300)}
               className="py-4 border-b border-hairline"
             >
-              <View className="flex-row items-center justify-between mb-2">
-                <View className="flex-row items-center gap-2">
-                  <Truck
-                    size={16}
-                    color={totals.amountToFreeShipping === 0 ? '#9B7544' : '#1A1A1A'}
-                  />
-                  <Text className="text-xs font-bold text-obsidian">
-                    {totals.amountToFreeShipping === 0
-                      ? 'Complimentary courier shipping unlocked'
-                      : `Add ${formatCurrency(totals.amountToFreeShipping)} for free courier shipping`}
-                  </Text>
-                </View>
-                <Text className="text-[11px] font-bold text-ash">
-                  {Math.round(totals.freeShippingProgress * 100)}%
-                </Text>
+              <View className="flex-row items-center gap-2">
+                <Truck size={16} color="#1A1A1A" strokeWidth={1.5} />
+                <Text className="text-xs text-obsidian">Delivery within {totals.deliveryDays} days</Text>
               </View>
-              <View className="h-1 bg-surface-muted overflow-hidden">
-                <Animated.View
-                  style={progressBarStyle}
-                  className={`h-full ${
-                    totals.amountToFreeShipping === 0 ? 'bg-sage' : 'bg-terracotta'
-                  }`}
-                />
-              </View>
-              <Text className="text-[10px] text-ash mt-1.5">Free delivery from {formatCurrency(FREE_SHIPPING_THRESHOLD)}</Text>
+              <Text className="text-[11px] text-ash mt-1.5">Delivery is calculated for each item in your bag.</Text>
             </Animated.View>
 
             {/* Bag Items */}
@@ -222,75 +180,6 @@ export default function BagScreen() {
                 onPressProduct={() => router.push(`/product/${item.productId}`)}
               />
             ))}
-
-            {/* Delivery Speed Toggle */}
-            <Animated.View
-              layout={LinearTransition.springify()}
-              className="py-4"
-            >
-              <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian mb-3">
-                Delivery Speed
-              </Text>
-              <View className="flex-row gap-2.5">
-                <AnimatedPressable
-                  haptic
-                  onPress={() => setExpressShipping(false)}
-                  className={`flex-1 p-3 rounded-sm border ${
-                    !expressShipping
-                      ? 'bg-obsidian border-obsidian'
-                      : 'bg-surface-muted border-hairline'
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-bold ${
-                      !expressShipping ? 'text-white' : 'text-obsidian'
-                    }`}
-                  >
-                    Standard Courier
-                  </Text>
-                  <Text
-                    className={`text-[11px] mt-0.5 ${
-                      !expressShipping ? 'text-white/75' : 'text-ash'
-                    }`}
-                  >
-                    4–5 days ·{' '}
-                    {standardShipping === 0 ? 'FREE' : formatCurrency(standardShipping)}
-                  </Text>
-                </AnimatedPressable>
-
-                <AnimatedPressable
-                  haptic
-                  onPress={() => setExpressShipping(true)}
-                  className={`flex-1 p-3 rounded-sm border ${
-                    expressShipping
-                      ? 'bg-obsidian border-obsidian'
-                      : 'bg-surface-muted border-hairline'
-                  }`}
-                >
-                  <View className="flex-row items-center gap-1">
-                    <Zap
-                      size={12}
-                      color={expressShipping ? '#9B7544' : '#1A1A1A'}
-                      fill={expressShipping ? '#9B7544' : 'transparent'}
-                    />
-                    <Text
-                      className={`text-xs font-bold ${
-                        expressShipping ? 'text-white' : 'text-obsidian'
-                      }`}
-                    >
-                      Express Air
-                    </Text>
-                  </View>
-                  <Text
-                    className={`text-[11px] mt-0.5 ${
-                      expressShipping ? 'text-white/75' : 'text-ash'
-                    }`}
-                  >
-                    1–2 days · {expressShippingFee === 0 ? 'FREE' : formatCurrency(expressShippingFee)}
-                  </Text>
-                </AnimatedPressable>
-              </View>
-            </Animated.View>
 
             {/* Promo Code Card */}
             <Animated.View
@@ -382,7 +271,7 @@ export default function BagScreen() {
 
               <View className="flex-row justify-between">
                 <Text className="text-xs text-ash">
-                  Delivery ({expressShipping ? 'Express' : 'Standard'}) · once per order
+                  Delivery · {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}
                 </Text>
                 <Text className="text-xs font-bold text-obsidian">
                   {totals.shippingFee === 0
