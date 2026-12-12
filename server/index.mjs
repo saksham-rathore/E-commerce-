@@ -3,7 +3,7 @@ import { randomBytes, randomUUID, scryptSync, createHmac, timingSafeEqual } from
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const port = Number(process.env.SS_API_PORT || 4000);
+const port = Number(process.env.SS_API_PORT || process.env.PORT || 4000);
 const dataDir = resolve(process.env.SS_DATA_DIR || join(import.meta.dirname, 'private'));
 const uploadsDir = join(dataDir, 'uploads');
 mkdirSync(uploadsDir, { recursive: true });
