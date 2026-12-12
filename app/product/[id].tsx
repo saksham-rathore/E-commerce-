@@ -58,7 +58,7 @@ export default function ProductDetailScreen() {
   };
   const add = () => {
     addToBag(product, size, selectedColor);
-    showToast(`Added ${product.name}`, `${size} / ${selectedColor.name}`, product.images[0]);
+    showToast('Added to bag', `${product.name} · ${size} / ${selectedColor.name}`, product.images[0]);
   };
   const share = async () => {
     try { await Share.share({ message: `${product.name} · ${formatCurrency(price)}\n${typeof window !== 'undefined' ? window.location.href : ''}` }); }

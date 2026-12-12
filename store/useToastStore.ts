@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 interface ToastState {
   visible: boolean;
+  sequence: number;
   title: string;
   subtitle: string;
   image?: string;
@@ -13,13 +14,14 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 
 export const useToastStore = create<ToastState>((set) => ({
   visible: false,
+  sequence: 0,
   title: '',
   subtitle: '',
   image: undefined,
 
   showToast: (title, subtitle, image) => {
     if (timer) clearTimeout(timer);
-    set({ visible: true, title, subtitle, image });
+    set((state) => ({ visible: true, sequence: state.sequence + 1, title, subtitle, image }));
     timer = setTimeout(() => {
       set({ visible: false });
     }, 2800);
