@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { Mail, Minus, Phone, Plus } from 'lucide-react-native';
+import Animated, { FadeInDown, FadeOutUp, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/AppText';
 import { SocialIcon } from '@/components/SocialIcon';
 
@@ -47,7 +48,7 @@ export function StoreFooter() {
   const [connectOpen, setConnectOpen] = useState(true);
 
   return (
-    <View style={{ width: '100%', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
+    <Animated.View layout={LinearTransition.duration(240)} style={{ width: '100%', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: 440 }}>
         <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
         <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Collections</Text>
@@ -57,28 +58,28 @@ export function StoreFooter() {
           District Ashok Nagar, Madhya Pradesh - 473335
         </Text>
 
-        <View style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC' }}>
+        <Animated.View layout={LinearTransition.duration(240)} style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC', overflow: 'hidden' }}>
           <Pressable onPress={() => setHelpOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: helpOpen }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 14, fontWeight: '500', color: '#1A1A1A' }}>Help</Text>
             {helpOpen ? <Minus size={17} color="#1A1A1A" strokeWidth={1.4} /> : <Plus size={17} color="#1A1A1A" strokeWidth={1.4} />}
           </Pressable>
           {helpOpen && (
-            <View style={{ paddingBottom: 18 }}>
+            <Animated.View entering={FadeInDown.duration(240)} exiting={FadeOutUp.duration(160)} style={{ paddingBottom: 18 }}>
               <Text style={{ fontSize: 12, lineHeight: 19, color: '#595959', marginBottom: 8 }}>Questions about an order, size or delivery? Contact the seller.</Text>
               <ContactLink label="WhatsApp" detail="Chat with us" url={contactLinks.whatsapp} icon={<SocialIcon name="whatsapp" />} />
               <ContactLink label="Call" detail="7999331647" url={contactLinks.phone} icon={<Phone size={21} color="#1A1A1A" strokeWidth={1.5} />} />
               <ContactLink label="Email" detail="dr009148@gmail.com" url={contactLinks.email} icon={<Mail size={21} color="#1A1A1A" strokeWidth={1.5} />} />
-            </View>
+            </Animated.View>
           )}
-        </View>
+        </Animated.View>
 
-        <View style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC', borderBottomWidth: 1, borderBottomColor: '#DCDCDC' }}>
+        <Animated.View layout={LinearTransition.duration(240)} style={{ borderTopWidth: 1, borderTopColor: '#DCDCDC', borderBottomWidth: 1, borderBottomColor: '#DCDCDC', overflow: 'hidden' }}>
           <Pressable onPress={() => setConnectOpen((open) => !open)} accessibilityRole="button" accessibilityState={{ expanded: connectOpen }} style={{ minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text style={{ fontSize: 14, fontWeight: '500', color: '#1A1A1A' }}>Connect</Text>
             {connectOpen ? <Minus size={17} color="#1A1A1A" strokeWidth={1.4} /> : <Plus size={17} color="#1A1A1A" strokeWidth={1.4} />}
           </Pressable>
           {connectOpen && (
-            <View style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+            <Animated.View entering={FadeInDown.duration(240)} exiting={FadeOutUp.duration(160)} style={{ paddingHorizontal: 16, paddingBottom: 24 }}>
               <Text style={{ fontSize: 13, lineHeight: 21, color: '#1A1A1A' }}>Follow SS Collections for new arrivals and collection updates. You can also message us directly.</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginTop: 32 }}>
                 <SocialLink label="Instagram: @ss_girls_collection_esagarh" url={contactLinks.instagram} icon={<SocialIcon name="instagram" size={22} />} />
@@ -86,10 +87,10 @@ export function StoreFooter() {
                 <SocialLink label="WhatsApp: 7999331647" url={contactLinks.whatsapp} icon={<SocialIcon name="whatsapp" size={22} />} />
                 <SocialLink label="Email: dr009148@gmail.com" url={contactLinks.email} icon={<Mail size={22} color="#1A1A1A" strokeWidth={1.5} />} />
               </View>
-            </View>
+            </Animated.View>
           )}
-        </View>
+        </Animated.View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
