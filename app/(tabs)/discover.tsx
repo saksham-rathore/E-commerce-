@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowDownUp, Heart, Search, SlidersHorizontal, X } from 'lucide-react-native';
+import { Heart, Search, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
@@ -7,9 +7,10 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
-import { CategoryPills } from '@/components/CategoryPills';
-import { DepartmentTabs, DepartmentFilter } from '@/components/DepartmentTabs';
+import type { DepartmentFilter } from '@/components/DepartmentTabs';
+import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
+import { StoreSidebar } from '@/components/StoreSidebar';
 import { CATEGORIES } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
@@ -33,7 +34,7 @@ export default function DiscoverScreen() {
   }, [department]);
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [viewTab, setViewTab] = useState<'catalog' | 'saved'>('catalog');
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
@@ -92,7 +93,8 @@ export default function DiscoverScreen() {
 
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
-      <View className="px-5 pt-3 pb-4">
+      <View className="px-5 pt-2 pb-4">
+        <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu and filters" className="w-11 h-11 justify-center mb-2"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
         <View>
           <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
             THE FULL EDIT
@@ -126,25 +128,7 @@ export default function DiscoverScreen() {
 
       </View>
 
-      <View className="border-b border-hairline">
-        <DepartmentTabs selected={selectedDepartment} onSelect={setSelectedDepartment} />
-      </View>
-      <View className="px-5 py-3 flex-row items-center justify-between border-b border-hairline">
-        <AnimatedPressable onPress={() => setFiltersOpen((open) => !open)} accessibilityLabel="Filter categories" className="flex-row items-center gap-2 py-1">
-          <SlidersHorizontal size={16} color="#1A1A1A" />
-          <Text className="text-xs font-semibold text-obsidian">Filters{selectedCategory !== 'All' ? ' · 1' : ''}</Text>
-        </AnimatedPressable>
-        <AnimatedPressable onPress={() => setViewTab(viewTab === 'saved' ? 'catalog' : 'saved')} accessibilityLabel="Toggle saved products" className="flex-row items-center gap-2 py-1">
-          <Heart size={16} color={viewTab === 'saved' ? '#9B7544' : '#1A1A1A'} fill={viewTab === 'saved' ? '#9B7544' : 'transparent'} />
-          <Text className="text-xs font-semibold text-obsidian">{viewTab === 'saved' ? 'All pieces' : `Saved (${wishlist.length})`}</Text>
-        </AnimatedPressable>
-        <AnimatedPressable onPress={cycleSort} accessibilityLabel="Change sort order" className="flex-row items-center gap-2 py-1">
-          <ArrowDownUp size={15} color="#1A1A1A" />
-          <Text className="text-xs font-semibold text-obsidian">Sort</Text>
-        </AnimatedPressable>
-      </View>
-      {filtersOpen && <View className="py-4 border-b border-hairline"><Text className="px-5 text-[10px] tracking-[1.5px] font-bold text-ash mb-2">CATEGORY</Text><CategoryPills categories={CATEGORIES} selected={selectedCategory} onSelect={(value) => { setSelectedCategory(value); setFiltersOpen(false); }} /></View>}
-      <View className="px-5 py-3 flex-row justify-between"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{sortLabel[sortBy]}</Text></View>
+      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
 
       {/* Results Grid */}
       <ScrollView
@@ -206,6 +190,7 @@ export default function DiscoverScreen() {
           ))
         )}
       </ScrollView>
+      <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} controls={{ department: selectedDepartment, category: selectedCategory, onDepartment: setSelectedDepartment, onCategory: setSelectedCategory, saved: viewTab === 'saved', savedCount: wishlist.length, onSavedToggle: () => setViewTab((current) => current === 'saved' ? 'catalog' : 'saved'), sortLabel: sortLabel[sortBy], onSort: cycleSort }} />
     </View>
   );
 }

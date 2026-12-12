@@ -1,15 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArrowRight, X } from 'lucide-react-native';
+import { ArrowRight } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { Extrapolation, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { Text } from '@/components/AppText';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
+import { StoreSidebar } from '@/components/StoreSidebar';
 import { EDITORIAL_COLLECTIONS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
@@ -81,15 +82,6 @@ export default function HomeScreen() {
       <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
       <View className="px-5 pt-12 pb-3 items-center"><Text style={{ fontFamily: faceMedium, fontSize: 18, letterSpacing: 1, color: '#1A1A1A' }}>SS COLLECTIONS</Text><Text style={{ fontFamily: face, fontSize: 11, color: '#777777', marginTop: 9 }}>Style is personal. Shop directly with our seller.</Text></View>
     </Animated.ScrollView>
-    <Modal visible={menuOpen} animationType="slide" onRequestClose={() => setMenuOpen(false)}>
-      <View className="flex-1 bg-white" style={{ paddingTop: insets.top + 7 }}>
-        <View className="h-12 px-4 flex-row items-center justify-between border-b border-[#E6E6E6]"><AnimatedPressable onPress={() => setMenuOpen(false)} accessibilityLabel="Close menu" className="w-11 h-11 justify-center"><X size={22} color="#1A1A1A" /></AnimatedPressable><Text style={{ fontFamily: faceMedium, fontSize: 22, letterSpacing: 1.2, color: '#1A1A1A' }}>SS</Text><View className="w-11" /></View>
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 50 }}>
-          <Text style={{ fontFamily: faceMedium, fontSize: 11, letterSpacing: 1.5, color: '#888888', marginBottom: 19 }}>SHOP BY COLLECTION</Text>
-          {departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} className="py-4 border-b border-[#E6E6E6] flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 19, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={17} color="#1A1A1A" /></AnimatedPressable>)}
-          <View className="mt-8">{([{ label: 'All products', path: '/(tabs)/discover' }, { label: 'Shopping bag', path: '/(tabs)/bag' }, { label: 'Account', path: '/(tabs)/profile' }, { label: 'Seller studio', path: '/seller' }] as const).map((item) => <AnimatedPressable key={item.label} onPress={() => go(item.path)} className="py-4 border-b border-[#E6E6E6] flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 15, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></AnimatedPressable>)}</View>
-        </ScrollView>
-      </View>
-    </Modal>
+    <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
   </View>;
 }

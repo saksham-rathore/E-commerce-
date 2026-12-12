@@ -1,21 +1,25 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Heart, Package, Store } from 'lucide-react-native';
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { EditorialIcon } from '@/components/EditorialIcon';
+import { StoreSidebar } from '@/components/StoreSidebar';
 import { Text } from '@/components/AppText';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const [menuOpen, setMenuOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const wishlist = useStore((state) => state.wishlist);
   const products = useCatalogStore((state) => state.products);
   const saved = products.filter((product) => wishlist.includes(product.id));
   return <View className="flex-1 bg-canvas" style={{ paddingTop: insets.top + 8 }}>
+    <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 ml-5 justify-center"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
       <View className="px-5 pt-4 pb-7"><Text className="text-[10px] tracking-[2.5px] font-bold text-terracotta">YOUR SPACE</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginTop: 6 }}>A wardrobe, your way.</Text><Text className="text-sm text-charcoal mt-3 leading-6">Keep the pieces you love close. Your next favourite is only a tap away.</Text></View>
       <View className="bg-obsidian px-5 py-6 flex-row items-end justify-between"><View><Text className="text-[10px] tracking-[2px] font-bold text-white/70">YOUR EDIT</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 29, color: '#FFFFFF', marginTop: 6 }}>{wishlist.length} saved {wishlist.length === 1 ? 'piece' : 'pieces'}</Text></View><Heart size={27} color="#FFFFFF" strokeWidth={1.4} /></View>
@@ -28,5 +32,6 @@ export default function ProfileScreen() {
       </View>
       <View className="px-5 mt-12"><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 27, lineHeight: 32, color: '#1A1A1A' }}>Good style is personal.</Text><Text className="text-xs text-ash leading-5 mt-3">Orders placed through WhatsApp are confirmed directly with the seller.</Text></View>
     </ScrollView>
+    <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
   </View>;
 }

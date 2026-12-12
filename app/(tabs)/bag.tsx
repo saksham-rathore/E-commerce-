@@ -25,6 +25,7 @@ import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
 import { SwipeableBagItem } from '@/components/SwipeableBagItem';
+import { StoreSidebar } from '@/components/StoreSidebar';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import {
   calculateBagTotals,
@@ -39,6 +40,7 @@ export default function BagScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [openingOrder, setOpeningOrder] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const bag = useStore((s) => s.bag);
   const wishlist = useStore((s) => s.wishlist);
@@ -104,6 +106,7 @@ export default function BagScreen() {
       {/* Header */}
       <View className="px-5 pt-4 pb-6 flex-row items-end justify-between border-b border-hairline">
         <View>
+          <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 justify-center mb-2"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
           <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
             YOUR SELECTION
           </Text>
@@ -427,6 +430,7 @@ export default function BagScreen() {
           </View>
         </>
       )}
+      <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} />
     </View>
   );
 }

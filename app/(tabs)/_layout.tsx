@@ -29,6 +29,7 @@ export default function TabLayout() {
           marginTop: 0,
         },
         tabBarStyle: {
+          display: 'none',
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: '#E6E6E6',
@@ -47,7 +48,6 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
-          tabBarStyle: { display: 'none' },
           tabBarIcon: ({ color, focused }) => (
             <View className="items-center justify-center">
               <House
