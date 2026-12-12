@@ -230,6 +230,6 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, '0.0.0.0', () => {
-  console.log(`SS girls collections API listening on port ${port}`);
+  console.log(`SS Clothing API listening on port ${port}`);
   if (!database.seller) console.log(`Seller setup key: ${setupFile}`);
 });

@@ -12,7 +12,7 @@ export function productWhatsAppUrl(product: Product, size: string, color: Produc
   const delivery = product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
   const regularPrice = originalPriceForSize(product, size);
   const message = [
-    'Hello SS girls collections, I would like to buy:',
+    'Hello SS Clothing, I would like to buy:',
     `Product: ${product.name}`,
     `For: ${product.department || 'Girls'} · ${product.category}`,
     `Size: ${size}`,
@@ -38,7 +38,7 @@ export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: num
   const deliveryDays = items.reduce((longest, item) => Math.max(longest, item.deliveryDays ?? STANDARD_DELIVERY_DAYS), 0);
   const discount = Math.max(0, subtotal + shipping - total);
   return chatLink([
-    'Hello SS girls collections, I would like to order:',
+    'Hello SS Clothing, I would like to order:',
     ...lines,
     `Subtotal: ${formatCurrencyExact(subtotal)}`,
     ...(discount > 0 ? [`Discount: -${formatCurrencyExact(discount)}`] : []),

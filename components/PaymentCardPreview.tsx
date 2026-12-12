@@ -129,7 +129,7 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
 
           <View className="px-6 flex-row items-center justify-between">
             <Text className="text-[10px] text-white/55 tracking-wider">
-              SS GIRLS COLLECTIONS · CARD PREVIEW
+              SS CLOTHING · CARD PREVIEW
             </Text>
             <Text className="text-xs font-extrabold tracking-[3px] text-white/90">
               {network}

@@ -85,7 +85,7 @@ export default function ProductDetailScreen() {
   return <View className="flex-1 bg-white" style={{ position: 'relative' }}>
     <View style={{ paddingTop: insets.top + 6 }} className="px-4 pb-2 bg-white flex-row items-center justify-between border-b border-hairline">
       <AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back" className="w-11 h-11 justify-center"><ArrowLeft size={21} color="#1A1A1A" strokeWidth={1.5} /></AnimatedPressable>
-      <Text className="text-[11px] tracking-[1.8px] text-obsidian font-medium">SS COLLECTIONS</Text>
+      <Text className="text-[11px] tracking-[1.8px] text-obsidian font-medium">SS CLOTHING</Text>
       <AnimatedPressable onPress={share} accessibilityLabel="Share product" className="w-11 h-11 items-end justify-center"><Share2 size={19} color="#1A1A1A" strokeWidth={1.5} /></AnimatedPressable>
     </View>
     <ScrollView showsVerticalScrollIndicator={false}>

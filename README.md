@@ -1,4 +1,4 @@
-# SS girls collections
+# SS Clothing
 
 Android-first clothing storefront built with Expo, React Native, Expo Router, NativeWind, Reanimated, and Zustand.
 
