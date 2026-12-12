@@ -5,6 +5,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_ADDRESSES, PROMO_CODES } from '@/data/catalog';
 import { formatCurrency } from '@/utils/format';
 import { priceForSize } from '@/utils/pricing';
+import { imageForColor } from '@/utils/productVariants';
 import { STANDARD_SHIPPING_FEE } from '@/utils/bagTotals';
 import {
   BagItem,
@@ -72,7 +73,7 @@ export const useStore = create<StoreState>()(
           if (existing) {
             return {
               bag: state.bag.map((item) =>
-                item.key === key ? { ...item, price: priceForSize(product, size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, item.quantity + quantity) } : item
+                item.key === key ? { ...item, image: imageForColor(product, color.name), price: priceForSize(product, size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, item.quantity + quantity) } : item
               ),
             };
           }
@@ -84,7 +85,7 @@ export const useStore = create<StoreState>()(
             price: priceForSize(product, size),
             deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE,
             returnEligible: product.returnEligible !== false,
-            image: product.images[0],
+            image: imageForColor(product, color.name),
             size,
             color,
             quantity: Math.min(10, quantity),
@@ -101,7 +102,7 @@ export const useStore = create<StoreState>()(
           if (!product.sizes.includes(item.size)) return [];
           const color = product.colors.find((option) => option.name === item.color.name);
           if (!color) return [];
-          return [{ ...item, name: product.name, subtitle: product.subtitle, image: product.images[0], color, price: priceForSize(product, item.size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, Math.max(1, item.quantity)) }];
+          return [{ ...item, name: product.name, subtitle: product.subtitle, image: imageForColor(product, color.name), color, price: priceForSize(product, item.size), deliveryCharge: product.deliveryCharge ?? STANDARD_SHIPPING_FEE, returnEligible: product.returnEligible !== false, quantity: Math.min(10, Math.max(1, item.quantity)) }];
         });
         return { bag, appliedPromo: keepPromoIfEligible(bag, state.appliedPromo) };
       }),
