@@ -17,21 +17,23 @@ import { Product, ProductCategory } from '@/types/store';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
 
-const TRENDING_TERMS = ['Trench', 'Poncho', 'Denim', 'Bag'];
-
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { category } = useLocalSearchParams<{ category?: ProductCategory }>();
+  const { category, department } = useLocalSearchParams<{ category?: ProductCategory; department?: DepartmentFilter }>();
 
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory>(category && CATEGORIES.includes(category) ? category : 'All');
-  const [selectedDepartment, setSelectedDepartment] = useState<DepartmentFilter>('All');
+  const [selectedDepartment, setSelectedDepartment] = useState<DepartmentFilter>(department || 'All');
   React.useEffect(() => {
     if (category && CATEGORIES.includes(category)) setSelectedCategory(category);
   }, [category]);
+  React.useEffect(() => {
+    if (department) setSelectedDepartment(department);
+  }, [department]);
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [viewTab, setViewTab] = useState<'catalog' | 'saved'>('catalog');
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
@@ -87,131 +89,62 @@ export default function DiscoverScreen() {
     return pairs;
   }, [results]);
 
-  const handleQuickAdd = (product: Product) => {
-    router.push(`/product/${product.id}`);
-  };
 
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
-      {/* Header & Segment Switch */}
-      <View className="px-5 pb-3 flex-row items-center justify-between">
+      <View className="px-5 pt-3 pb-4">
         <View>
-          <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
-            THE COLLECTION
+          <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
+            THE FULL EDIT
           </Text>
-          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
-            Explore the edit
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginTop: 4 }}>
+            Find your piece.
           </Text>
-        </View>
-
-        <View className="flex-row border-b border-hairline">
-          <AnimatedPressable
-            haptic
-            onPress={() => setViewTab('catalog')}
-            className={`px-2.5 py-2 border-b-2 ${viewTab === 'catalog' ? 'border-terracotta' : 'border-transparent'}`}
-          >
-            <Text
-              className={`text-xs font-bold ${
-                viewTab === 'catalog' ? 'text-obsidian' : 'text-ash'
-              }`}
-            >
-              Catalog
-            </Text>
-          </AnimatedPressable>
-
-          <AnimatedPressable
-            haptic
-            onPress={() => setViewTab('saved')}
-            className={`px-2.5 py-2 border-b-2 flex-row items-center gap-1 ${viewTab === 'saved' ? 'border-terracotta' : 'border-transparent'}`}
-          >
-            <Heart
-              size={12}
-              color={viewTab === 'saved' ? '#A66363' : '#7B7070'}
-              fill={viewTab === 'saved' ? '#A66363' : 'transparent'}
-            />
-            <Text
-              className={`text-xs font-bold ${
-                viewTab === 'saved' ? 'text-obsidian' : 'text-ash'
-              }`}
-            >
-              Saved ({wishlist.length})
-            </Text>
-          </AnimatedPressable>
         </View>
       </View>
 
-      {/* Search Bar */}
       <View className="px-5 mb-3">
-        <View className="flex-row items-center bg-surface px-4 py-3 border-b border-hairline">
-          <Search size={18} color="#7B7070" />
+        <View className="flex-row items-center px-4 h-12 border border-hairline bg-surface">
+          <Search size={18} color="#777777" />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search pieces, colours, details..."
-            placeholderTextColor="#9A98A0"
-            className="flex-1 ml-2.5 text-[14px] text-obsidian font-medium"
+            placeholder="Search clothing"
+            placeholderTextColor="#777777"
+            className="flex-1 ml-2.5 text-[14px] text-obsidian"
           />
           {query.length > 0 && (
             <AnimatedPressable
               haptic
               onPress={() => setQuery('')}
-              className="w-6 h-6 rounded-full bg-surface-muted items-center justify-center"
+              className="w-7 h-7 items-center justify-center"
             >
               <X size={13} color="#1C1C21" />
             </AnimatedPressable>
           )}
         </View>
 
-        {/* Trending chips */}
-        {query.length === 0 && viewTab === 'catalog' && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 6, paddingTop: 10 }}
-          >
-            <View className="flex-row items-center mr-1">
-              <SlidersHorizontal size={12} color="#7B7070" />
-              <Text className="text-[11px] font-semibold text-ash ml-1">Trending:</Text>
-            </View>
-            {TRENDING_TERMS.map((term) => (
-              <AnimatedPressable
-                key={term}
-                haptic
-                onPress={() => setQuery(term)}
-                className="px-2 py-1 border-b border-hairline"
-              >
-                <Text className="text-[11px] font-semibold text-charcoal">{term}</Text>
-              </AnimatedPressable>
-            ))}
-          </ScrollView>
-        )}
       </View>
 
-      {/* Categories & Sort */}
-      <View className="mb-3">
+      <View className="border-b border-hairline">
         <DepartmentTabs selected={selectedDepartment} onSelect={setSelectedDepartment} />
-        <CategoryPills
-          categories={CATEGORIES}
-          selected={selectedCategory}
-          onSelect={setSelectedCategory}
-        />
-
-        <View className="px-5 mt-3 flex-row items-center justify-between">
-          <Text className="text-xs font-semibold text-ash">
-            Showing {results.length} {results.length === 1 ? 'piece' : 'pieces'}
-          </Text>
-          <AnimatedPressable
-            haptic
-            onPress={cycleSort}
-            className="flex-row items-center gap-1.5 px-2 py-1.5 border-b border-hairline"
-          >
-            <ArrowDownUp size={12} color="#33272A" />
-            <Text className="text-[11px] font-bold text-obsidian">
-              {sortLabel[sortBy]}
-            </Text>
-          </AnimatedPressable>
-        </View>
       </View>
+      <View className="px-5 py-3 flex-row items-center justify-between border-b border-hairline">
+        <AnimatedPressable onPress={() => setFiltersOpen((open) => !open)} accessibilityLabel="Filter categories" className="flex-row items-center gap-2 py-1">
+          <SlidersHorizontal size={16} color="#1A1A1A" />
+          <Text className="text-xs font-semibold text-obsidian">Filters{selectedCategory !== 'All' ? ' · 1' : ''}</Text>
+        </AnimatedPressable>
+        <AnimatedPressable onPress={() => setViewTab(viewTab === 'saved' ? 'catalog' : 'saved')} accessibilityLabel="Toggle saved products" className="flex-row items-center gap-2 py-1">
+          <Heart size={16} color={viewTab === 'saved' ? '#9B7544' : '#1A1A1A'} fill={viewTab === 'saved' ? '#9B7544' : 'transparent'} />
+          <Text className="text-xs font-semibold text-obsidian">{viewTab === 'saved' ? 'All pieces' : `Saved (${wishlist.length})`}</Text>
+        </AnimatedPressable>
+        <AnimatedPressable onPress={cycleSort} accessibilityLabel="Change sort order" className="flex-row items-center gap-2 py-1">
+          <ArrowDownUp size={15} color="#1A1A1A" />
+          <Text className="text-xs font-semibold text-obsidian">Sort</Text>
+        </AnimatedPressable>
+      </View>
+      {filtersOpen && <View className="py-4 border-b border-hairline"><Text className="px-5 text-[10px] tracking-[1.5px] font-bold text-ash mb-2">CATEGORY</Text><CategoryPills categories={CATEGORIES} selected={selectedCategory} onSelect={(value) => { setSelectedCategory(value); setFiltersOpen(false); }} /></View>}
+      <View className="px-5 py-3 flex-row justify-between"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{sortLabel[sortBy]}</Text></View>
 
       {/* Results Grid */}
       <ScrollView
@@ -223,11 +156,11 @@ export default function DiscoverScreen() {
             entering={FadeInDown.duration(350)}
             className="items-center justify-center py-16 px-6 border-t border-hairline mt-2"
           >
-            <View className="w-14 h-14 rounded-full bg-surface-muted items-center justify-center mb-3">
+            <View className="w-14 h-14 items-center justify-center mb-3">
               {viewTab === 'saved' ? (
-                <Heart size={24} color="#A66363" />
+                <Heart size={24} color="#9B7544" />
               ) : (
-                <Search size={24} color="#7B7070" />
+                <Search size={24} color="#777777" />
               )}
             </View>
             <Text className="text-base font-bold text-obsidian text-center">
@@ -245,9 +178,10 @@ export default function DiscoverScreen() {
               onPress={() => {
                 setQuery('');
                 setSelectedCategory('All');
+                setSelectedDepartment('All');
                 setViewTab('catalog');
               }}
-              className="mt-5 bg-obsidian px-5 py-3 rounded-full"
+              className="mt-5 bg-obsidian px-5 py-3"
             >
               <Text className="text-xs font-bold text-white uppercase tracking-wider">
                 Explore All Pieces
@@ -265,7 +199,6 @@ export default function DiscoverScreen() {
                   isWishlisted={wishlist.includes(product.id)}
                   onPress={() => router.push(`/product/${product.id}`)}
                   onToggleWishlist={() => toggleWishlist(product.id)}
-                  onQuickAdd={() => handleQuickAdd(product)}
                 />
               ))}
               {row.length === 1 && <View className="flex-1" />}

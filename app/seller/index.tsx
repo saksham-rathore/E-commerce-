@@ -99,24 +99,29 @@ export default function SellerScreen() {
 
   return <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
     <View className="px-5 py-3 border-b border-hairline flex-row items-center justify-between">
-      <AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back"><ArrowLeft size={21} color="#33272A" /></AnimatedPressable>
+      <AnimatedPressable onPress={() => router.back()} accessibilityLabel="Back"><ArrowLeft size={21} color="#1A1A1A" /></AnimatedPressable>
       <BrandMark compact />
       <View style={{ width: 21 }} />
     </View>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 40 }}>
-      <Text className="text-[10px] font-bold tracking-[2px] text-terracotta">SELLER ACCESS</Text>
-      <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A', marginTop: 4 }}>Seller studio</Text>
+      <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta">SELLER ACCESS</Text>
+      <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginTop: 6 }}>The studio.</Text>
       {loading ? <Text className="mt-8 text-ash">Checking seller access…</Text> : signedIn ? <>
         <View className="flex-row items-center justify-between border-b border-hairline py-4">
-          <View className="flex-row items-center gap-2"><ShieldCheck size={18} color="#657A67" /><Text className="text-xs text-charcoal">{email}</Text></View>
-          <AnimatedPressable onPress={signOut} className="flex-row items-center gap-1"><LogOut size={15} color="#A66363" /><Text className="text-xs text-terracotta">Sign out</Text></AnimatedPressable>
+          <View className="flex-row items-center gap-2"><ShieldCheck size={18} color="#9B7544" /><Text className="text-xs text-charcoal">{email}</Text></View>
+          <AnimatedPressable onPress={signOut} className="flex-row items-center gap-1"><LogOut size={15} color="#9B7544" /><Text className="text-xs text-terracotta">Sign out</Text></AnimatedPressable>
         </View>
+        <View className="mt-7 bg-obsidian px-5 py-6 flex-row">
+          <View className="flex-1"><Text className="text-[10px] tracking-[1.5px] font-bold text-white/70">LIVE LISTINGS</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, color: '#FFFFFF', marginTop: 4 }}>{sellerProducts.length}</Text></View>
+          <View className="flex-1 border-l border-white/30 pl-5"><Text className="text-[10px] tracking-[1.5px] font-bold text-white/70">FEATURED</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, color: '#FFFFFF', marginTop: 4 }}>{sellerProducts.filter((product) => product.featured).length}</Text></View>
+        </View>
+        <Text className="mt-4 text-xs text-charcoal leading-5">Manage images, sizes, colours, pricing and delivery from each listing. Buyer enquiries arrive at the store WhatsApp number.</Text>
         <View className="mt-7 flex-row items-end justify-between">
-          <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A' }}>{sellerProducts.length} products</Text></View>
+          <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#1A1A1A' }}>{sellerProducts.length} products</Text></View>
         </View>
         {!!catalogError && <AnimatedPressable onPress={refresh} className="mt-3 border-l-2 border-terracotta pl-3 py-1"><Text className="text-xs text-terracotta">Catalog unavailable. Tap to retry.</Text></AnimatedPressable>}
         <AnimatedPressable onPress={() => router.push('/seller/product')} className="mt-5 bg-obsidian px-5 py-4 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2"><Plus size={18} color="#FFF9F1" /><Text className="text-sm font-bold text-white">Add a product</Text></View><ArrowRight size={17} color="#FFF9F1" />
+          <View className="flex-row items-center gap-2"><Plus size={18} color="#FFFFFF" /><Text className="text-sm font-bold text-white">Add a product</Text></View><ArrowRight size={17} color="#FFFFFF" />
         </AnimatedPressable>
         {sellerProducts.length === 0 && <Text className="mt-8 text-sm text-ash leading-6">Your uploaded products will appear here and in the buyer collection.</Text>}
         <View className="mt-5">
@@ -126,7 +131,7 @@ export default function SellerScreen() {
               <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? formatCurrency(product.deliveryCharge) : 'free'} · {product.returnEligible === false ? 'Final sale' : '3-day returns'}</Text></View>
               <View className="flex-row gap-6">
                 <AnimatedPressable onPress={() => router.push({ pathname: '/seller/product', params: { id: product.id } })}><Text className="text-xs font-bold text-terracotta">Edit</Text></AnimatedPressable>
-                <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#A66363" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>
+                <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#9B7544" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>
               </View>
             </View>
           </View>)}

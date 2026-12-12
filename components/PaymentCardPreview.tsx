@@ -61,7 +61,7 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
         style={frontStyle}
         className="absolute inset-0 rounded-sm overflow-hidden shadow-lg"
       >
-        <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', backgroundColor: '#653B43' }}>
+        <View style={{ flex: 1, padding: 22, justifyContent: 'space-between', backgroundColor: '#1A1A1A' }}>
           <View className="absolute left-0 top-0 bottom-0 w-1.5 bg-terracotta" />
 
           <View className="flex-row items-center justify-between">
@@ -109,7 +109,7 @@ export function PaymentCardPreview({ card, isFlipped }: PaymentCardPreviewProps)
         style={backStyle}
         className="absolute inset-0 rounded-sm overflow-hidden shadow-lg"
       >
-        <View style={{ flex: 1, paddingVertical: 22, justifyContent: 'space-between', backgroundColor: '#653B43' }}>
+        <View style={{ flex: 1, paddingVertical: 22, justifyContent: 'space-between', backgroundColor: '#1A1A1A' }}>
           <View className="w-full h-11 bg-black/85 mt-2" />
 
           <View className="px-6">

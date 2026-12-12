@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   StyleSheet,
+  Platform,
   Text as NativeText,
   TextInput as NativeTextInput,
   type TextProps,
@@ -20,16 +21,24 @@ function geistFace(className = '', weight?: string | number) {
   return 'Geist-Regular';
 }
 
+function siteFace(face: string) {
+  if (Platform.OS !== 'web') return face;
+  if (face.startsWith('Editorial-')) return face;
+  return face === 'Lastik-Regular' || face === 'Geist-Regular'
+    ? 'Editorial-Regular'
+    : 'Editorial-Medium';
+}
+
 export const Text = React.forwardRef<React.ElementRef<typeof NativeText>, StyledTextProps>(
   ({ className, style, ...props }, ref) => {
     const explicit = StyleSheet.flatten(style);
-    const fontFamily = explicit?.fontFamily || geistFace(className, explicit?.fontWeight);
+    const fontFamily = siteFace(explicit?.fontFamily || geistFace(className, explicit?.fontWeight));
     return <NativeText ref={ref} {...props} className={className} style={[style, { fontFamily, fontWeight: 'normal' }]} />;
   }
 );
 Text.displayName = 'AppText';
 
 export const TextInput = React.forwardRef<React.ElementRef<typeof NativeTextInput>, StyledInputProps>(
-  ({ className, style, ...props }, ref) => <NativeTextInput ref={ref} {...props} className={className} style={[style, { fontFamily: 'Geist-Regular' }]} />
+  ({ className, style, ...props }, ref) => <NativeTextInput ref={ref} {...props} className={className} style={[style, { fontFamily: siteFace('Geist-Regular') }]} />
 );
 TextInput.displayName = 'AppTextInput';

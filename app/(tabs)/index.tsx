@@ -1,118 +1,95 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { ArrowRight, Search, ShoppingBag } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
-import { Dimensions, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
-import { Text } from '@/components/AppText';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import { ArrowRight, X } from 'lucide-react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Modal, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import Animated, { Extrapolation, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-import { AnimatedBadgeCount } from '@/components/AnimatedBadgeCount';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
-import { BrandMark } from '@/components/BrandMark';
-import { CategoryPills } from '@/components/CategoryPills';
-import { DepartmentTabs, DepartmentFilter } from '@/components/DepartmentTabs';
+import { Text } from '@/components/AppText';
+import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
-import { CATEGORIES, EDITORIAL_COLLECTIONS } from '@/data/catalog';
+import { EDITORIAL_COLLECTIONS } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
-import { Product, ProductCategory } from '@/types/store';
+import { ProductDepartment } from '@/types/store';
 
-const width = Math.min(Dimensions.get('window').width, 430);
+const face = Platform.OS === 'web' ? 'Editorial-Regular' : 'Geist-Regular';
+const faceMedium = Platform.OS === 'web' ? 'Editorial-Medium' : 'Geist-Medium';
+const departments: { label: string; value: ProductDepartment; image: string }[] = [
+  { label: 'Women', value: 'Women', image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85' },
+  { label: 'Men', value: 'Men', image: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=700&q=85' },
+  { label: 'Girls', value: 'Girls', image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=700&q=85' },
+  { label: 'Kids', value: 'Kids', image: 'https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=700&q=85' },
+];
 
 export default function HomeScreen() {
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>('All');
-  const [selectedDepartment, setSelectedDepartment] = useState<DepartmentFilter>('All');
-  const [heroIndex, setHeroIndex] = useState(0);
-  const wishlist = useStore((s) => s.wishlist);
-  const toggleWishlist = useStore((s) => s.toggleWishlist);
-  const bagCount = useStore((s) => s.bag.reduce((sum, item) => sum + item.quantity, 0));
-  const products = useCatalogStore((s) => s.products);
-  const filtered = useMemo(() => products.filter((p) =>
-    (selectedCategory === 'All' || p.category === selectedCategory) &&
-    (selectedDepartment === 'All' || (p.department || 'Girls') === selectedDepartment)
-  ), [selectedCategory, selectedDepartment, products]);
-  const featured = products.filter((p) => p.featured);
-  const rows = useMemo(() => {
-    const result: Product[][] = [];
-    for (let i = 0; i < filtered.length; i += 2) result.push(filtered.slice(i, i + 2));
-    return result;
-  }, [filtered]);
-  const quickAdd = (product: Product) => {
-    router.push(`/product/${product.id}`);
+  const insets = useSafeAreaInsets();
+  const { height: viewportHeight } = useWindowDimensions();
+  const heroHeight = Math.max(470, Math.min(viewportHeight * 0.7, 660));
+  const products = useCatalogStore((state) => state.products);
+  const wishlist = useStore((state) => state.wishlist);
+  const toggleWishlist = useStore((state) => state.toggleWishlist);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => { scrollY.value = event.contentOffset.y; });
+  const imageMotion = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(scrollY.value, [0, 500], [0, 62], Extrapolation.CLAMP) }, { scale: 1.1 }],
+  }));
+  useEffect(() => {
+    AsyncStorage.getItem('ss-onboarding-complete').then((value) => {
+      if (!value) router.push('/onboarding');
+    }).catch(() => {});
+  }, [router]);
+  const selection = useMemo(() => products.filter((product) => product.featured).slice(0, 4), [products]);
+  const rows = [selection.slice(0, 2), selection.slice(2, 4)];
+  const go = (path: '/(tabs)/discover' | '/(tabs)/bag' | '/(tabs)/profile' | '/seller', department?: ProductDepartment) => {
+    setMenuOpen(false);
+    if (department) router.push({ pathname: '/(tabs)/discover', params: { department } });
+    else router.push(path);
   };
-  const openEdit = (category: ProductCategory) => router.push({ pathname: '/(tabs)/discover', params: { category } });
-  const onHeroScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setHeroIndex(Math.round(event.nativeEvent.contentOffset.x / width));
-
-  return (
-    <View className="flex-1 bg-canvas">
-      <View style={{ paddingTop: insets.top + 7 }} className="bg-canvas px-5 pb-3 flex-row items-center justify-between border-b border-hairline">
-        <BrandMark compact />
-        <View className="flex-row items-center gap-4">
-          <AnimatedPressable accessibilityLabel="Search collections" onPress={() => openEdit('All')} hitSlop={10}><Search size={21} color="#33272A" strokeWidth={1.8} /></AnimatedPressable>
-          <AnimatedPressable accessibilityLabel="Open bag" onPress={() => router.push('/(tabs)/bag')} hitSlop={10} className="relative">
-            <ShoppingBag size={21} color="#33272A" strokeWidth={1.8} /><AnimatedBadgeCount count={bagCount} />
-          </AnimatedPressable>
+  return <View className="flex-1 bg-white">
+    <View style={{ paddingTop: insets.top + 7 }} className="bg-white border-b border-[#E6E6E6]">
+      <View className="h-12 px-4 flex-row items-center justify-between">
+        <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu" className="w-11 h-11 justify-center"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
+        <Text style={{ fontFamily: faceMedium, fontSize: 22, letterSpacing: 1.2, color: '#1A1A1A' }}>SS</Text>
+        <AnimatedPressable onPress={() => go('/(tabs)/profile')} accessibilityLabel="Account" className="w-11 h-11 items-end justify-center"><EditorialIcon name="account" size={21} /></AnimatedPressable>
+      </View>
+      <AnimatedPressable onPress={() => go('/(tabs)/discover')} accessibilityLabel="Search the collection" className="mx-3 mb-3 h-11 rounded-full border border-[#AFAFAF] px-5 flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 12, color: '#666666' }}>Search the collection</Text><EditorialIcon name="search" size={17} /></AnimatedPressable>
+    </View>
+    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} decelerationRate="normal" contentContainerStyle={{ paddingBottom: 60 }}>
+      <View style={{ height: heroHeight, overflow: 'hidden', backgroundColor: '#D7D2CC' }}>
+        <Animated.View style={[{ width: '100%', height: '100%' }, imageMotion]}><Image source={{ uri: EDITORIAL_COLLECTIONS[0].image }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} /></Animated.View>
+        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 230, backgroundColor: 'rgba(16,16,16,0.4)' }} />
+        <View className="absolute bottom-9 left-5 right-5 items-center">
+          <Text style={{ fontFamily: faceMedium, fontSize: 11, letterSpacing: 1.2, color: '#FFFFFF' }}>THE NEW EDIT</Text>
+          <Text style={{ fontFamily: face, fontSize: 29, lineHeight: 36, color: '#FFFFFF', textAlign: 'center', marginTop: 11 }}>A Season of Possibility</Text>
+          <View className="flex-row gap-7 mt-5"><AnimatedPressable onPress={() => go('/(tabs)/discover', 'Women')} className="border-b border-white pb-1"><Text style={{ fontFamily: face, fontSize: 13, color: '#FFFFFF' }}>Shop Women</Text></AnimatedPressable><AnimatedPressable onPress={() => go('/(tabs)/discover', 'Men')} className="border-b border-white pb-1"><Text style={{ fontFamily: face, fontSize: 13, color: '#FFFFFF' }}>Shop Men</Text></AnimatedPressable></View>
         </View>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 36 }}>
-        <View className="px-5 pt-4 pb-4 flex-row items-end justify-between">
-          <View>
-            <Text className="text-[10px] font-bold tracking-[2px] text-terracotta">A WARDROBE FOR EVERY MOOD</Text>
-            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A', marginTop: 4 }}>Find your next favourite.</Text>
-          </View>
-        </View>
-        <View style={{ height: 418 }}>
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onHeroScroll}>
-            {EDITORIAL_COLLECTIONS.map((col) => (
-              <View key={col.id} style={{ width, height: 418 }} className="bg-surface-muted">
-                <Image source={{ uri: col.image }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} />
-                <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 196, backgroundColor: 'rgba(33,25,27,0.62)' }} />
-                <View className="absolute left-6 right-6 bottom-6">
-                  <Text className="text-[10px] font-bold tracking-[2px] text-white/80">{col.eyebrow}</Text>
-                  <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 43, color: '#FFF9F1', marginTop: 6 }}>{col.title}</Text>
-                  <Text className="text-[13px] text-white/90 mt-2 max-w-[290px]">{col.subtitle}</Text>
-                  <AnimatedPressable onPress={() => openEdit(col.category)} className="mt-4 bg-canvas self-start px-5 py-3 flex-row items-center gap-3" accessibilityLabel={col.cta}>
-                    <Text className="text-[13px] font-bold text-obsidian">{col.cta}</Text><ArrowRight size={16} color="#653B43" />
-                  </AnimatedPressable>
-                </View>
-              </View>
-            ))}
-          </ScrollView>
-          <View className="absolute top-4 right-5 flex-row gap-1.5">
-            {EDITORIAL_COLLECTIONS.map((col, index) => <View key={col.id} style={{ width: index === heroIndex ? 22 : 7, height: 3, backgroundColor: index === heroIndex ? '#FFF9F1' : '#FFF9F180' }} />)}
-          </View>
-        </View>
-        <View className="bg-obsidian px-5 py-3 flex-row items-center justify-between">
-          <Text className="text-[11px] text-white tracking-wide">A little treat: <Text className="font-bold">SS15</Text> for 15% off</Text>
-          <AnimatedPressable onPress={() => router.push('/(tabs)/bag')} className="flex-row items-center gap-1"><Text className="text-[11px] font-bold text-white">Use code</Text><ArrowRight size={13} color="#FFF9F1" /></AnimatedPressable>
-        </View>
-        <Animated.View entering={FadeInDown.duration(420)} className="mt-8">
-          <View className="px-5 flex-row items-end justify-between mb-4">
-            <View><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">THE PIECES TO KNOW</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A', marginTop: 2 }}>Loved right now</Text></View>
-            <AnimatedPressable onPress={() => openEdit('All')} className="flex-row items-center gap-1 pb-1"><Text className="text-xs font-semibold text-obsidian">Shop all</Text><ArrowRight size={15} color="#653B43" /></AnimatedPressable>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 20, gap: 13 }}>
-            {featured.map((product, index) => <ProductCard key={product.id} product={product} index={index} compact isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} onQuickAdd={() => quickAdd(product)} />)}
-          </ScrollView>
-        </Animated.View>
-        <View className="mt-10 mb-4">
-          <View className="px-5 mb-4"><Text className="text-[10px] font-bold tracking-[2px] text-terracotta">EXPLORE THE COLLECTION</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#33272A', marginTop: 2 }}>Made for your days</Text></View>
-          <Text className="px-5 mb-2 text-[11px] font-bold tracking-[1.5px] text-ash">SHOP FOR</Text>
-          <DepartmentTabs selected={selectedDepartment} onSelect={setSelectedDepartment} />
-          <View className="mt-3"><CategoryPills categories={CATEGORIES} selected={selectedCategory} onSelect={setSelectedCategory} /></View>
-          <Text className="px-5 mt-3 text-[11px] text-ash">{filtered.length} pieces</Text>
-        </View>
-        <View className="px-5 gap-7">
-          {filtered.length === 0 && <Text className="text-sm text-ash py-8">No pieces in this edit yet. Check back soon.</Text>}
-          {rows.map((row, rowIndex) => <View key={row.map((p) => p.id).join('-')} className="flex-row gap-3.5">
-            {row.map((product, columnIndex) => <ProductCard key={product.id} product={product} index={rowIndex * 2 + columnIndex} isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} onQuickAdd={() => quickAdd(product)} />)}
-            {row.length === 1 && <View className="flex-1" />}
-          </View>)}
-        </View>
-      </ScrollView>
-    </View>
-  );
+      <Animated.View entering={FadeInDown.duration(500)} className="px-6 pt-12 pb-10 items-center bg-[#F8F5EF]">
+        <View className="w-full flex-row items-center gap-3"><View className="flex-1 h-px bg-[#C9AB78]" /><Text style={{ color: '#A9834D', fontSize: 18 }}>✦</Text><View className="flex-1 h-px bg-[#C9AB78]" /></View>
+        <Text style={{ fontFamily: faceMedium, fontSize: 10, letterSpacing: 1.7, color: '#9B7544', marginTop: 25 }}>THE COLLECTION</Text>
+        <Text style={{ fontFamily: face, fontSize: 23, lineHeight: 31, color: '#1A1A1A', textAlign: 'center', marginTop: 8 }}>Discover Pieces for Every Day</Text>
+        <Text style={{ fontFamily: face, fontSize: 12, lineHeight: 19, color: '#555555', textAlign: 'center', marginTop: 12 }}>Thoughtful dressing for women, men and little ones.</Text>
+      </Animated.View>
+      <View className="px-5 pt-7 pb-5 flex-row justify-between items-end"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Explore the edit</Text><AnimatedPressable onPress={() => go('/(tabs)/discover')} className="border-b border-black pb-1"><Text style={{ fontFamily: face, fontSize: 12, color: '#1A1A1A' }}>View all</Text></AnimatedPressable></View>
+      <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={{ uri: item.image }} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" transition={250} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
+      <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text></View>
+      <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
+      <View className="px-5 pt-12 pb-3 items-center"><Text style={{ fontFamily: faceMedium, fontSize: 18, letterSpacing: 1, color: '#1A1A1A' }}>SS COLLECTIONS</Text><Text style={{ fontFamily: face, fontSize: 11, color: '#777777', marginTop: 9 }}>Style is personal. Shop directly with our seller.</Text></View>
+    </Animated.ScrollView>
+    <Modal visible={menuOpen} animationType="slide" onRequestClose={() => setMenuOpen(false)}>
+      <View className="flex-1 bg-white" style={{ paddingTop: insets.top + 7 }}>
+        <View className="h-12 px-4 flex-row items-center justify-between border-b border-[#E6E6E6]"><AnimatedPressable onPress={() => setMenuOpen(false)} accessibilityLabel="Close menu" className="w-11 h-11 justify-center"><X size={22} color="#1A1A1A" /></AnimatedPressable><Text style={{ fontFamily: faceMedium, fontSize: 22, letterSpacing: 1.2, color: '#1A1A1A' }}>SS</Text><View className="w-11" /></View>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 28, paddingBottom: 50 }}>
+          <Text style={{ fontFamily: faceMedium, fontSize: 11, letterSpacing: 1.5, color: '#888888', marginBottom: 19 }}>SHOP BY COLLECTION</Text>
+          {departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} className="py-4 border-b border-[#E6E6E6] flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 19, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={17} color="#1A1A1A" /></AnimatedPressable>)}
+          <View className="mt-8">{([{ label: 'All products', path: '/(tabs)/discover' }, { label: 'Shopping bag', path: '/(tabs)/bag' }, { label: 'Account', path: '/(tabs)/profile' }, { label: 'Seller studio', path: '/seller' }] as const).map((item) => <AnimatedPressable key={item.label} onPress={() => go(item.path)} className="py-4 border-b border-[#E6E6E6] flex-row items-center justify-between"><Text style={{ fontFamily: face, fontSize: 15, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></AnimatedPressable>)}</View>
+        </ScrollView>
+      </View>
+    </Modal>
+  </View>;
 }

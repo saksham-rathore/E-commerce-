@@ -2,8 +2,6 @@ import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Check,
-  MessageCircle,
-  ShoppingBag,
   Sparkles,
   Tag,
   Truck,
@@ -24,16 +22,15 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
 import { SwipeableBagItem } from '@/components/SwipeableBagItem';
-import { PROMO_CODES } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import {
   calculateBagTotals,
   FREE_SHIPPING_THRESHOLD,
   useStore,
 } from '@/store/useStore';
-import { Product } from '@/types/store';
 import { formatCurrency, formatCurrencyExact } from '@/utils/format';
 import { triggerErrorHaptic, triggerSuccessHaptic } from '@/utils/haptics';
 import { bagWhatsAppUrl } from '@/utils/whatsapp';
@@ -90,9 +87,6 @@ export default function BagScreen() {
     }
   };
 
-  const handleQuickAdd = (product: Product) => {
-    router.push(`/product/${product.id}`);
-  };
   const handleOrder = async () => {
     if (openingOrder || bag.length === 0) return;
     setOpeningOrder(true);
@@ -108,17 +102,17 @@ export default function BagScreen() {
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
       {/* Header */}
-      <View className="px-5 pb-3 flex-row items-end justify-between">
+      <View className="px-5 pt-4 pb-6 flex-row items-end justify-between border-b border-hairline">
         <View>
-          <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
-            SHOPPING BAG
+          <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
+            YOUR SELECTION
           </Text>
-          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 32, lineHeight: 38, color: '#33272A' }}>
-            Your Bag
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 43, color: '#1A1A1A' }}>
+            The bag
           </Text>
         </View>
         {bag.length > 0 && (
-          <View className="bg-surface px-3 py-1.5 rounded-full border border-hairline">
+          <View className="border-b border-obsidian pb-1">
             <Text className="text-xs font-bold text-obsidian">
               {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'}
             </Text>
@@ -133,13 +127,13 @@ export default function BagScreen() {
         >
           <Animated.View
             entering={FadeInDown.duration(360)}
-            className="mx-5 mt-3 bg-surface rounded-sm p-7 border border-hairline items-center"
+            className="mx-5 mt-6 py-12 border-b border-hairline items-center"
           >
-            <View className="w-16 h-16 rounded-full bg-surface-muted items-center justify-center mb-4">
-              <ShoppingBag size={28} color="#33272A" />
+            <View className="w-16 h-16 border border-hairline items-center justify-center mb-5">
+              <EditorialIcon name="cart" size={28} />
             </View>
-            <Text className="text-lg font-black text-obsidian">
-              Your bag is currently empty
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 27, color: '#1A1A1A' }}>
+              A little room for something new.
             </Text>
             <Text className="text-xs text-ash text-center mt-1.5 leading-5 max-w-[260px]">
               Find a piece you love, then add your size and colour.
@@ -149,15 +143,14 @@ export default function BagScreen() {
               onPress={() => router.push('/(tabs)')}
               className="mt-5 bg-obsidian px-6 py-3.5 flex-row items-center gap-2"
             >
-              <Sparkles size={15} color="#FFFFFF" />
-              <Text className="text-xs font-extrabold uppercase tracking-wider text-white">
+              <Text className="text-xs font-bold tracking-wider text-white">
                 Explore the collection
               </Text>
             </AnimatedPressable>
           </Animated.View>
 
           <View className="mt-7">
-            <Text className="px-5 text-base font-extrabold text-obsidian mb-3">
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, color: '#1A1A1A', marginHorizontal: 20, marginBottom: 15 }}>
               Start with these
             </Text>
             <ScrollView
@@ -174,7 +167,6 @@ export default function BagScreen() {
                   isWishlisted={wishlist.includes(product.id)}
                   onPress={() => router.push(`/product/${product.id}`)}
                   onToggleWishlist={() => toggleWishlist(product.id)}
-                  onQuickAdd={() => handleQuickAdd(product)}
                 />
               ))}
             </ScrollView>
@@ -189,13 +181,13 @@ export default function BagScreen() {
             {/* Free Shipping Progress Banner */}
             <Animated.View
               entering={FadeIn.duration(300)}
-              className="bg-surface rounded-sm p-4 border border-hairline mb-4"
+              className="py-5 border-b border-hairline mb-4"
             >
               <View className="flex-row items-center justify-between mb-2">
                 <View className="flex-row items-center gap-2">
                   <Truck
                     size={16}
-                    color={totals.amountToFreeShipping === 0 ? '#657A67' : '#33272A'}
+                    color={totals.amountToFreeShipping === 0 ? '#9B7544' : '#1A1A1A'}
                   />
                   <Text className="text-xs font-bold text-obsidian">
                     {totals.amountToFreeShipping === 0
@@ -207,17 +199,15 @@ export default function BagScreen() {
                   {Math.round(totals.freeShippingProgress * 100)}%
                 </Text>
               </View>
-              <View className="h-2 rounded-full bg-surface-muted overflow-hidden">
+              <View className="h-1 bg-surface-muted overflow-hidden">
                 <Animated.View
                   style={progressBarStyle}
-                  className={`h-full rounded-full ${
+                  className={`h-full ${
                     totals.amountToFreeShipping === 0 ? 'bg-sage' : 'bg-terracotta'
                   }`}
                 />
               </View>
-              <Text className="text-[10px] text-ash mt-1.5">
-                Swipe left to remove · Free delivery from {formatCurrency(FREE_SHIPPING_THRESHOLD)}
-              </Text>
+              <Text className="text-[10px] text-ash mt-1.5">Free delivery from {formatCurrency(FREE_SHIPPING_THRESHOLD)}</Text>
             </Animated.View>
 
             {/* Bag Items */}
@@ -235,7 +225,7 @@ export default function BagScreen() {
             {/* Delivery Speed Toggle */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-2 bg-surface rounded-sm p-4 border border-hairline"
+              className="mt-3 py-5 border-t border-hairline"
             >
               <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian mb-3">
                 Delivery Speed
@@ -279,8 +269,8 @@ export default function BagScreen() {
                   <View className="flex-row items-center gap-1">
                     <Zap
                       size={12}
-                      color={expressShipping ? '#A66363' : '#33272A'}
-                      fill={expressShipping ? '#A66363' : 'transparent'}
+                      color={expressShipping ? '#9B7544' : '#1A1A1A'}
+                      fill={expressShipping ? '#9B7544' : 'transparent'}
                     />
                     <Text
                       className={`text-xs font-bold ${
@@ -304,10 +294,10 @@ export default function BagScreen() {
             {/* Promo Code Card */}
             <Animated.View
               layout={LinearTransition.springify()}
-              className="mt-3 bg-surface rounded-sm p-4 border border-hairline"
+              className="mt-2 py-5 border-t border-hairline"
             >
               <View className="flex-row items-center gap-2 mb-2.5">
-                <Tag size={14} color="#A66363" />
+                <Tag size={14} color="#9B7544" />
                 <Text className="text-xs font-extrabold uppercase tracking-wider text-obsidian">
                   Promo Code
                 </Text>
@@ -316,7 +306,7 @@ export default function BagScreen() {
               {appliedPromo ? (
                 <View className="flex-row items-center justify-between bg-sage/10 border border-sage/30 rounded-sm px-3.5 py-3">
                   <View className="flex-row items-center gap-2 flex-1">
-                    <Check size={16} color="#657A67" strokeWidth={2.5} />
+                    <Check size={16} color="#9B7544" strokeWidth={2.5} />
                     <View className="flex-1">
                       <Text className="text-xs font-extrabold text-sage">
                         {appliedPromo.code} APPLIED
@@ -332,9 +322,9 @@ export default function BagScreen() {
                       removePromoCode();
                       setPromoFeedback(null);
                     }}
-                    className="w-7 h-7 rounded-full bg-white items-center justify-center"
+                    className="w-7 h-7 items-center justify-center"
                   >
-                    <X size={14} color="#33272A" />
+                    <X size={14} color="#1A1A1A" />
                   </AnimatedPressable>
                 </View>
               ) : (
@@ -345,7 +335,7 @@ export default function BagScreen() {
                       onChangeText={setPromoInput}
                       autoCapitalize="characters"
                       placeholder="Enter code (e.g. SS15)"
-                      placeholderTextColor="#9A98A0"
+                      placeholderTextColor="#777777"
                       className="flex-1 bg-surface-muted rounded-sm px-4 py-3 text-xs font-bold text-obsidian border border-hairline"
                     />
                     <AnimatedPressable
@@ -359,27 +349,6 @@ export default function BagScreen() {
                     </AnimatedPressable>
                   </View>
 
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 6, marginTop: 10 }}
-                  >
-                    {PROMO_CODES.map((promo) => (
-                      <AnimatedPressable
-                        key={promo.code}
-                        haptic
-                        onPress={() => handleApplyPromo(promo.code)}
-                        className="bg-surface-muted px-3 py-1.5 rounded-full border border-hairline flex-row items-center gap-1"
-                      >
-                        <Text className="text-[10px] font-extrabold text-terracotta">
-                          {promo.code}
-                        </Text>
-                        <Text className="text-[10px] text-ash">
-                          · {promo.description}
-                        </Text>
-                      </AnimatedPressable>
-                    ))}
-                  </ScrollView>
 
                   {promoFeedback && !promoFeedback.ok && (
                     <Text className="text-[11px] font-semibold text-terracotta mt-2">
@@ -391,7 +360,7 @@ export default function BagScreen() {
             </Animated.View>
 
             {/* Totals Breakdown */}
-            <View className="mt-3 bg-surface rounded-sm p-4 border border-hairline gap-2.5">
+            <View className="mt-3 py-5 border-t border-hairline gap-2.5">
               <View className="flex-row justify-between">
                 <Text className="text-xs text-ash">Subtotal</Text>
                 <Text className="text-xs font-bold text-obsidian">
@@ -430,10 +399,6 @@ export default function BagScreen() {
                 </Text>
               </View>
             </View>
-            <AnimatedPressable onPress={() => router.push('/checkout')} className="mt-4 py-3 border-b border-hairline flex-row items-center justify-between" accessibilityLabel="View online payment options">
-              <Text className="text-xs font-bold text-obsidian">View online payment options</Text>
-              <ArrowRight size={16} color="#653B43" />
-            </AnimatedPressable>
           </ScrollView>
 
           {/* Sticky Checkout Bar */}
@@ -453,7 +418,7 @@ export default function BagScreen() {
               disabled={openingOrder}
               className="flex-1 h-14 bg-obsidian flex-row items-center justify-center gap-2"
             >
-              <MessageCircle size={15} color="#FFFFFF" />
+              <EditorialIcon name="whatsapp" size={17} />
               <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
                 Order on WhatsApp
               </Text>

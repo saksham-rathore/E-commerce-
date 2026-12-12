@@ -20,21 +20,21 @@ export default function OrdersScreen() {
     <View className="flex-1 bg-canvas">
       <View
         style={{ paddingTop: insets.top + 8 }}
-        className="px-5 pb-3.5 bg-surface border-b border-hairline flex-row items-center justify-between"
+        className="px-5 pb-4 border-b border-hairline flex-row items-center justify-between"
       >
         <AnimatedPressable
           haptic
           onPress={() => router.back()}
-          className="w-10 h-10 rounded-full bg-surface-muted items-center justify-center"
+          className="w-10 h-10 items-center justify-center"
         >
-          <ArrowLeft size={18} color="#33272A" />
+          <ArrowLeft size={18} color="#1A1A1A" />
         </AnimatedPressable>
 
         <View className="items-center">
           <Text className="text-[10px] font-bold tracking-[2px] text-ash uppercase">
             DISPATCH LOG
           </Text>
-          <Text className="text-base font-black text-obsidian">Previous demo orders</Text>
+          <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 21, color: '#1A1A1A' }}>Order history</Text>
         </View>
 
         <View className="w-10 h-10" />
@@ -47,19 +47,19 @@ export default function OrdersScreen() {
         {orders.length === 0 ? (
           <Animated.View
             entering={FadeInDown.duration(320)}
-            className="bg-surface rounded-sm p-8 border border-hairline items-center mt-4"
+            className="py-12 border-b border-hairline items-center mt-4"
           >
-            <View className="w-14 h-14 rounded-full bg-surface-muted items-center justify-center mb-3">
-              <Package size={24} color="#33272A" />
+            <View className="w-14 h-14 border border-hairline items-center justify-center mb-4">
+              <Package size={24} color="#1A1A1A" />
             </View>
-            <Text className="text-base font-black text-obsidian">No orders yet</Text>
+            <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 27, color: '#1A1A1A' }}>No orders here yet.</Text>
             <Text className="text-xs text-ash text-center mt-1.5 leading-5">
               Verified orders will appear here after a payment provider and order server are connected. WhatsApp orders are confirmed directly by the seller.
             </Text>
             <AnimatedPressable
               haptic
               onPress={() => router.replace('/(tabs)')}
-              className="mt-5 bg-obsidian px-6 py-3 rounded-full flex-row items-center gap-2"
+              className="mt-5 bg-obsidian px-6 py-3 flex-row items-center gap-2"
             >
               <Sparkles size={14} color="#FFFFFF" />
               <Text className="text-xs font-extrabold uppercase tracking-wider text-white">
@@ -72,14 +72,14 @@ export default function OrdersScreen() {
             <Animated.View
               key={order.id}
               entering={FadeInDown.delay(idx * 60).springify()}
-              className="bg-surface rounded-sm p-4 border border-hairline gap-3"
+              className="py-5 border-b border-hairline gap-3"
             >
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-2">
-                  <PackageCheck size={17} color="#657A67" />
+                  <PackageCheck size={17} color="#9B7544" />
                   <Text className="text-sm font-black text-obsidian">{order.id}</Text>
                 </View>
-                <View className="bg-sage/15 px-3 py-1 rounded-full">
+                <View className="border-b border-sage pb-1">
                   <Text className="text-[10px] font-bold text-sage uppercase">
                     Demo · unverified
                   </Text>

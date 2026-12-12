@@ -32,6 +32,14 @@ if (!database.seededCatalog) {
   database.seededCatalog = true;
   save();
 }
+if (!database.catalogV2) {
+  const additions = JSON.parse(readFileSync(join(import.meta.dirname, 'seed-products.json'), 'utf8'))
+    .filter((product) => ['ss-mens-shirt', 'ss-kids-knit', 'ss-womens-layer'].includes(product.id));
+  const existingIds = new Set(database.products.map((product) => product.id));
+  database.products.push(...additions.filter((product) => !existingIds.has(product.id)));
+  database.catalogV2 = true;
+  save();
+}
 function reply(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',

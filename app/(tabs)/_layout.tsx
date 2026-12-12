@@ -1,12 +1,15 @@
 import { Tabs } from 'expo-router';
-import { Compass, House, ShoppingBag, User } from 'lucide-react-native';
+import { Compass, House, User } from 'lucide-react-native';
 import React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedBadgeCount } from '@/components/AnimatedBadgeCount';
+import { EditorialIcon } from '@/components/EditorialIcon';
 import { useStore } from '@/store/useStore';
 
 export default function TabLayout() {
+  const insets = useSafeAreaInsets();
   const bagCount = useStore((state) =>
     state.bag.reduce((sum, item) => sum + item.quantity, 0)
   );
@@ -15,25 +18,25 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#653B43',
-        tabBarInactiveTintColor: '#887C7B',
+        tabBarActiveTintColor: '#1A1A1A',
+        tabBarInactiveTintColor: '#777777',
         tabBarShowLabel: true,
         tabBarLabelStyle: {
           fontSize: 10,
-          fontWeight: '700',
-          letterSpacing: 0.6,
+          fontWeight: '600',
+          letterSpacing: 1.2,
           textTransform: 'uppercase',
-          marginTop: 2,
+          marginTop: 0,
         },
         tabBarStyle: {
-          backgroundColor: '#FFFCF7',
+          backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: '#E7DCD1',
-          height: Platform.OS === 'ios' ? 84 : 68,
-          paddingTop: 8,
-          paddingBottom: Platform.OS === 'ios' ? 26 : 10,
+          borderTopColor: '#E6E6E6',
+          height: 70 + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 8),
           elevation: 0,
-          shadowColor: '#33272A',
+          shadowColor: '#1A1A1A',
           shadowOpacity: 0,
           shadowRadius: 16,
           shadowOffset: { width: 0, height: -4 },
@@ -44,12 +47,13 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Home',
+          tabBarStyle: { display: 'none' },
           tabBarIcon: ({ color, focused }) => (
             <View className="items-center justify-center">
               <House
                 size={21}
                 color={color}
-                strokeWidth={focused ? 2.4 : 1.9}
+                strokeWidth={1.6}
               />
             </View>
           ),
@@ -65,7 +69,7 @@ export default function TabLayout() {
               <Compass
                 size={21}
                 color={color}
-                strokeWidth={focused ? 2.4 : 1.9}
+                strokeWidth={1.6}
               />
             </View>
           ),
@@ -78,11 +82,7 @@ export default function TabLayout() {
           title: 'Bag',
           tabBarIcon: ({ color, focused }) => (
             <View className="relative items-center justify-center">
-              <ShoppingBag
-                size={21}
-                color={color}
-                strokeWidth={focused ? 2.4 : 1.9}
-              />
+              <EditorialIcon name="cart" size={21} color={String(color)} />
               <AnimatedBadgeCount count={bagCount} active={focused} />
             </View>
           ),
@@ -98,7 +98,7 @@ export default function TabLayout() {
               <User
                 size={21}
                 color={color}
-                strokeWidth={focused ? 2.4 : 1.9}
+                strokeWidth={1.6}
               />
             </View>
           ),

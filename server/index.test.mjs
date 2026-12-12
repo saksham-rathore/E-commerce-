@@ -41,7 +41,8 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(ready, true, 'API started');
     assert.deepEqual((await call('/seller/status')).data, { claimed: false });
     const starterProducts = (await call('/products')).data.products;
-    assert.equal(starterProducts.length, 8);
+    assert.equal(starterProducts.length, 11);
+    assert.deepEqual(['Girls', 'Kids', 'Men', 'Women'].every((department) => starterProducts.some((product) => product.department === department)), true);
     assert.equal((await call('/seller/products', 'POST', {})).status, 401);
     assert.equal((await call('/seller/register', 'POST', { email: 'owner@example.com', password: 'long-secret-password', setupKey: 'wrong' })).status, 403);
     const setupKey = readFileSync(join(dataDir, 'setup-key.txt'), 'utf8').trim();
@@ -63,13 +64,14 @@ test('only one seller can claim the account and only that seller can manage prod
     const product = {
       name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Tees', department: 'Girls', price: 490, deliveryCharge: 49, returnEligible: true,
       description: 'A soft cotton piece for warm days.', fit: 'Relaxed fit',
-      details: ['Cotton'], sizes: ['S', 'M'], colors: [{ name: 'Ivory', hex: '#F2E8D9' }],
+      details: ['Cotton'], sizes: ['S', 'M'], colors: [{ name: 'Ivory', hex: '#F2E8D9' }, { name: 'Ink', hex: '#26272B' }],
       images: [upload.data.url],
     };
     const created = await call('/seller/products', 'POST', product, token);
     assert.equal(created.status, 201);
     assert.equal(created.data.product.returnEligible, true);
-    assert.equal((await call('/products')).data.products.length, 9);
+    assert.equal(created.data.product.colors.length, 2);
+    assert.equal((await call('/products')).data.products.length, 12);
     const edited = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 550, deliveryCharge: 0, returnEligible: false }, token);
     assert.equal(edited.data.product.price, 550);
     assert.equal(edited.data.product.deliveryCharge, 0);
@@ -80,9 +82,9 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(raised.data.product.deliveryCharge, 79);
     assert.equal(raised.data.product.returnEligible, true);
     assert.equal((await call(`/seller/products/${created.data.product.id}`, 'DELETE', undefined, token)).status, 200);
-    assert.equal((await call('/products')).data.products.length, 8);
+    assert.equal((await call('/products')).data.products.length, 11);
     assert.equal((await call(`/seller/products/${starter.id}`, 'DELETE', undefined, token)).status, 200);
-    assert.equal((await call('/products')).data.products.length, 7);
+    assert.equal((await call('/products')).data.products.length, 10);
   } finally {
     child.kill();
     await new Promise((done) => child.once('exit', done));
