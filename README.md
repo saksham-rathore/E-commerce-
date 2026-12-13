@@ -19,13 +19,13 @@ For a mobile browser on the same Wi-Fi, open `http://YOUR_COMPUTER_IP:8083`. The
 
 The API creates `server/private/setup-key.txt` on first start. Open **Account → Seller studio**, enter that key, and create the only seller account with a password of at least 12 characters. The seller can upload photos, publish new products, and edit or remove all starter products too. Price, original price, delivery charge, and 3-day return availability are editable per product. The laptop browser keeps the seller session in that tab; Android uses SecureStore.
 
-For Expo Go on a phone, connect the phone and computer to the same network. If Expo cannot determine the local API address, put `EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_IP:4000` in an ignored `.env.local` file and reload Expo Go. For a production native build, set `EXPO_PUBLIC_API_URL=https://YOUR-VERCEL-DOMAIN/api` before building it.
+For Expo Go on a phone, connect the phone and computer to the same network. If Expo cannot determine the local API address, put `EXPO_PUBLIC_API_URL=http://YOUR_COMPUTER_IP:4000` in an ignored `.env` file and reload Expo Go. For a production native build, set `EXPO_PUBLIC_API_URL=https://YOUR-VERCEL-DOMAIN/api` before building it.
 
 ## Deploy on Vercel
 
 The production API is `api/index.mjs`. It stores seller credentials and products in Neon Postgres, and uploads product photos to a **public** Vercel Blob store. The local `npm run api` server keeps file storage for development only.
 
-The variable template is `.env.example`; the local `.env.local` file is ignored by Git. The Production variables belong in Vercel **Settings → Environment Variables**, not in the Git repository:
+The local `.env` file is ignored by Git. The Production variables belong in Vercel **Settings → Environment Variables**, not in the Git repository:
 
 | Variable | Where to get it | Needed in Vercel Production |
 | --- | --- | --- |
@@ -35,15 +35,15 @@ The variable template is `.env.example`; the local `.env.local` file is ignored 
 | `SS_SIGNING_KEY` | Generate a second, different random key of at least 32 characters | Yes, for seller sessions |
 | `EXPO_PUBLIC_API_URL` | Your HTTPS site URL with `/api` appended | Native production build only; hosted web uses its own `/api` |
 
-`SS_LIVE_API_URL`, `SS_SELLER_EMAIL`, and `SS_SELLER_PASSWORD` are **local test inputs only**. Put them in ignored `.env.local` after pulling the Vercel environment; do not add the seller password to Vercel settings. For example, `SS_LIVE_API_URL=https://YOUR-VERCEL-DOMAIN`. Run `npm run test:live` after deployment and migration. It logs in, uploads one temporary photo, then creates, reads, updates, and deletes a temporary product while checking the buyer catalog. It removes the temporary product and attempts to remove the photo.
+`SS_LIVE_API_URL`, `SS_SELLER_EMAIL`, and `SS_SELLER_PASSWORD` are **local test inputs only**. Put them in ignored `.env` after pulling the Vercel environment; do not add the seller password to Vercel settings. For example, `SS_LIVE_API_URL=https://YOUR-VERCEL-DOMAIN`. Run `npm run test:live` after deployment and migration. It logs in, uploads one temporary photo, then creates, reads, updates, and deletes a temporary product while checking the buyer catalog. It removes the temporary product and attempts to remove the photo.
 
-Run `npm run keys:local` to fill empty `SS_SETUP_KEY` and `SS_SIGNING_KEY` values in `.env.local` without printing them. Copy those two values into Vercel Production settings before pulling the project environment back to `.env.local`. Never paste the keys into chat or commit either `.env` or `.env.local`.
+Run `npm run keys:local` to fill empty `SS_SETUP_KEY` and `SS_SIGNING_KEY` values in `.env` without printing them. Copy those two values into Vercel Production settings before pulling the project environment back to `.env`. Never paste the keys into chat or commit `.env`.
 
 1. In the Vercel project's **Storage** tab, connect a Neon Postgres database to **Production**. The integration must provide `DATABASE_URL`.
 2. In the same tab, create a **public** Blob store and connect it to Production. Select **Add a read-write token env var** so the local migration and live check can upload and clean up photos.
 3. In **Settings → Environment Variables**, add `SS_SETUP_KEY` (a private, random key of at least 32 characters) and `SS_SIGNING_KEY` (a different random key of at least 32 characters) for Production. Never put either key in source code or an `EXPO_PUBLIC_` variable. Remove any old `EXPO_PUBLIC_API_URL` value that points at `localhost` or a laptop; the hosted web app automatically uses its own `/api` endpoint.
 4. Deploy the code. Check `https://YOUR-VERCEL-DOMAIN/api/health`; it must return `{"ok":true}`. Then open Seller studio and claim the account with `SS_SETUP_KEY` if there is no existing seller to migrate.
-5. To keep an existing local seller and products, migrate **before creating a new online seller account**. Run `vercel env pull .env.local --environment production`, add a new `SS_NEW_SELLER_PASSWORD` to ignored `.env.local`, then run `npm run migrate:cloud`. This uploads local photos and products and stores a hash of the new seller password in Neon. Set `SS_SELLER_PASSWORD` to that same new password for the live test. The migration refuses a different online seller account and records completion to prevent accidental reruns. `.env.local` stays ignored by Git.
+5. To keep an existing local seller and products, migrate **before creating a new online seller account**. Run `vercel env pull .env --environment production`, add a new `SS_NEW_SELLER_PASSWORD` to ignored `.env`, then run `npm run migrate:cloud`. This uploads local photos and products and stores a hash of the new seller password in Neon. Set `SS_SELLER_PASSWORD` to that same new password for the live test. The migration refuses a different online seller account and records completion to prevent accidental reruns. `.env` stays ignored by Git.
 
 Vercel Functions have a default 4.5 MB request limit. Seller studio compresses selected photos and the API accepts images up to 3 MB so the base64 upload stays below that limit. Buyer and seller phones read the same Neon catalog after deployment.
 
