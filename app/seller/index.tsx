@@ -138,11 +138,11 @@ export default function SellerScreen() {
           </View>)}
         </View>
       </> : <>
-        <Text className="mt-3 text-sm text-ash leading-6">{claimed ? 'Sign in to manage the collection.' : 'Claim the one available seller account with the setup key stored on your server.'}</Text>
+        <Text className="mt-3 text-sm text-ash leading-6">{claimed ? 'Sign in to manage the collection.' : 'Claim the one available seller account with your store setup key.'}</Text>
         <View className="mt-7 gap-4">
           <View><Text className="text-xs font-bold text-obsidian mb-2">Email</Text><TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder="you@example.com" /></View>
           <View><Text className="text-xs font-bold text-obsidian mb-2">Password</Text><TextInput value={password} onChangeText={setPassword} secureTextEntry className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder={claimed ? 'Your password' : 'At least 12 characters'} /></View>
-          {!claimed && <View><Text className="text-xs font-bold text-obsidian mb-2">One-time setup key</Text><TextInput value={setupKey} onChangeText={setSetupKey} secureTextEntry autoCapitalize="none" className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder="From server/private/setup-key.txt" /></View>}
+          {!claimed && <View><Text className="text-xs font-bold text-obsidian mb-2">One-time setup key</Text><TextInput value={setupKey} onChangeText={setSetupKey} secureTextEntry autoCapitalize="none" className="bg-surface border border-hairline px-4 py-3.5 text-obsidian" placeholder="Your store setup key" /></View>}
           <AnimatedPressable onPress={submit} disabled={busy} className="bg-obsidian px-5 py-4 items-center"><Text className="text-sm font-bold text-white">{busy ? 'Please wait…' : claimed ? 'Sign in' : 'Create seller account'}</Text></AnimatedPressable>
         </View>
       </>}

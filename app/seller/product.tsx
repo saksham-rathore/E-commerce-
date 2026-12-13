@@ -100,11 +100,12 @@ export default function SellerProductScreen() {
     setError('');
     try {
       if (images.length >= 8) throw new Error('You can add up to eight photos.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: 0.7, base64: true });
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: 0.5, base64: true });
       if (result.canceled) return;
       const asset = result.assets[0];
       const base64 = asset?.base64;
       if (!base64) throw new Error('Could not read that photo. Choose another image.');
+      if (base64.length * 0.75 > 3 * 1024 * 1024) throw new Error('Choose a photo under 3 MB.');
       const token = await sellerSession.token();
       if (!token) throw new Error('Sign in again to upload photos.');
       setBusy(true);

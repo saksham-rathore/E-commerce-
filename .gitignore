@@ -33,7 +33,9 @@ api-server*.log
 *.pem
 
 # local env files
-.env*.local
+.env
+.env.*
+!.env.example
 server/private/
 
 # typescript

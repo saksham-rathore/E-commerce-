@@ -5,6 +5,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/index?route=:path*"
+    },
+    {
       "source": "/:path*",
       "destination": "/"
     }

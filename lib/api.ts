@@ -8,6 +8,7 @@ export const API_BASE = resolveApiBase({
   platform: Platform.OS,
   configured: process.env.EXPO_PUBLIC_API_URL,
   browserHostname: Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.hostname : undefined,
+  browserOrigin: Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : undefined,
   metroHost,
 });
 
