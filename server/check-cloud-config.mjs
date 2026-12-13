@@ -52,10 +52,14 @@ if (setup && signing) report('Store keys', setup === signing ? 'must be differen
 const expoUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
 report('EXPO_PUBLIC_API_URL', !expoUrl ? 'blank; correct for the hosted website' : /^https:\/\/[^/]+\/api\/?$/.test(expoUrl) ? 'valid native API URL' : 'invalid for a production native build; use https://YOUR-SITE/api');
 
+const newPassword = process.env.SS_NEW_SELLER_PASSWORD || '';
+report('New seller password', newPassword.length >= 12 && newPassword.length <= 200 ? 'ready for migration' : 'missing or invalid length');
+if (newPassword) report('Live-test password', process.env.SS_SELLER_PASSWORD === newPassword ? 'matches staged password' : 'does not match staged password');
+
 const localStoreFile = new URL('./private/store.json', import.meta.url);
 if (existsSync(localStoreFile)) {
   const seller = JSON.parse(readFileSync(localStoreFile, 'utf8')).seller;
-  if (seller && process.env.SS_SELLER_EMAIL && process.env.SS_SELLER_PASSWORD) {
+  if (seller && process.env.SS_SELLER_EMAIL && process.env.SS_SELLER_PASSWORD && !newPassword) {
     const hash = scryptSync(process.env.SS_SELLER_PASSWORD, seller.salt, 64);
     const expected = Buffer.from(seller.hash, 'hex');
     report('Local seller login', process.env.SS_SELLER_EMAIL.trim().toLowerCase() === seller.email && hash.length === expected.length && timingSafeEqual(hash, expected) ? 'matches local account' : 'does not match local account');

@@ -49,6 +49,7 @@
     "web": "expo start --web",
     "api": "node server/index.mjs",
     "migrate:cloud": "node --env-file=.env server/migrate-to-cloud.mjs",
+    "stage:seller-password": "node server/stage-new-seller-password.mjs",
     "keys:local": "node server/generate-local-env-keys.mjs",
     "check:cloud": "node --env-file=.env server/check-cloud-config.mjs",
     "test:api": "node --test server/index.test.mjs",
