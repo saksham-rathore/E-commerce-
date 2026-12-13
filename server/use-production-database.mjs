@@ -23,7 +23,9 @@ if (JSON.stringify(liveIds) !== JSON.stringify(databaseIds)) throw new Error('Th
 const envFile = new URL('../.env', import.meta.url);
 const backup = new URL('../.env.before-vercel.local', import.meta.url);
 const source = readFileSync(envFile, 'utf8');
-if (!/^ECOMMERCE_DATABASE_URL=.*$/m.test(source)) throw new Error('ECOMMERCE_DATABASE_URL is missing from local .env.');
 if (!existsSync(backup)) copyFileSync(envFile, backup);
-writeFileSync(envFile, source.replace(/^ECOMMERCE_DATABASE_URL=.*$/m, `ECOMMERCE_DATABASE_URL=${connection}`), { mode: 0o600 });
-console.log(`Verified ${databaseIds.length} matching products. Local .env now uses the live Neon database.`);
+const updated = /^DATABASE_URL=.*$/m.test(source)
+  ? source.replace(/^DATABASE_URL=.*$/m, `DATABASE_URL=${connection}`)
+  : `${source.trimEnd()}\nDATABASE_URL=${connection}\n`;
+writeFileSync(envFile, updated, { mode: 0o600 });
+console.log(`Verified ${databaseIds.length} matching products. Local DATABASE_URL now uses the live Neon database.`);

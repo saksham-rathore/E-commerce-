@@ -43,3 +43,5 @@ server/private/
 # generated native folders
 /ios
 /android
+.vercel
+.env*
