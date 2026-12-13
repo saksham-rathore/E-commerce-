@@ -8,8 +8,8 @@ let client;
 let initialized;
 
 function database() {
-  if (!process.env.DATABASE_URL) throw httpError(503, 'Store database is not connected.');
-  return client ||= neon(process.env.DATABASE_URL);
+  if (!process.env.ECOMMERCE_DATABASE_URL) throw httpError(503, 'Store database is not connected.');
+  return client ||= neon(process.env.ECOMMERCE_DATABASE_URL);
 }
 
 function httpError(status, message) {

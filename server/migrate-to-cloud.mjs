@@ -3,7 +3,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import { put } from '@vercel/blob';
 
-if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required. Pull the Vercel project environment before migrating.');
+if (!process.env.ECOMMERCE_DATABASE_URL) throw new Error('ECOMMERCE_DATABASE_URL is required. Pull the Vercel project environment before migrating.');
 if (!process.env.BLOB_READ_WRITE_TOKEN && !(process.env.VERCEL_OIDC_TOKEN && process.env.BLOB_STORE_ID)) throw new Error('Connect a public Vercel Blob store before migrating.');
 
 const dataDir = new URL('./private/', import.meta.url);
@@ -12,7 +12,7 @@ if (!existsSync(storeFile)) throw new Error('Local seller data was not found in 
 const source = JSON.parse(readFileSync(storeFile, 'utf8'));
 const newPassword = process.env.SS_NEW_SELLER_PASSWORD || '';
 if (source.seller && (newPassword.length < 12 || newPassword.length > 200)) throw new Error('Set SS_NEW_SELLER_PASSWORD to a new 12–200 character password in ignored .env before migrating.');
-const sql = neon(process.env.DATABASE_URL);
+const sql = neon(process.env.ECOMMERCE_DATABASE_URL);
 
 await sql`CREATE TABLE IF NOT EXISTS ss_seller (id integer PRIMARY KEY CHECK (id = 1), email text NOT NULL, salt text NOT NULL, hash text NOT NULL)`;
 await sql`CREATE TABLE IF NOT EXISTS ss_products (id text PRIMARY KEY, data jsonb NOT NULL, sort_order bigint NOT NULL)`;

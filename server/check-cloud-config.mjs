@@ -17,14 +17,14 @@ function databaseFailure(error) {
   return `failed (${error?.code || error?.name || 'connection error'})`;
 }
 
-const databaseUrl = process.env.DATABASE_URL?.trim();
+const databaseUrl = process.env.ECOMMERCE_DATABASE_URL?.trim();
 if (!databaseUrl) {
-  report('DATABASE_URL', 'missing');
+  report('ECOMMERCE_DATABASE_URL', 'missing');
 } else {
   try {
     const parsed = new URL(databaseUrl);
     if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname) throw new Error('invalid');
-    report('DATABASE_URL format', 'valid');
+    report('ECOMMERCE_DATABASE_URL format', 'valid');
     report('Neon hostname format', parsed.hostname.endsWith('.neon.tech') ? 'expected suffix' : 'unexpected suffix');
     try { await lookup(parsed.hostname); report('Neon hostname DNS', 'resolves'); }
     catch { report('Neon hostname DNS', 'does not resolve'); }
@@ -38,7 +38,7 @@ if (!databaseUrl) {
       report('Neon connection', databaseFailure(error));
     }
   } catch {
-    report('DATABASE_URL format', 'invalid; use the full Neon postgresql:// connection string');
+    report('ECOMMERCE_DATABASE_URL format', 'invalid; use the full Neon postgresql:// connection string');
   }
 }
 
