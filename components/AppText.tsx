@@ -39,6 +39,25 @@ export const Text = React.forwardRef<React.ElementRef<typeof NativeText>, Styled
 Text.displayName = 'AppText';
 
 export const TextInput = React.forwardRef<React.ElementRef<typeof NativeTextInput>, StyledInputProps>(
-  ({ className, style, ...props }, ref) => <NativeTextInput ref={ref} {...props} className={className} style={[style, { fontFamily: siteFace('Geist-Regular') }]} />
+  ({ className = '', style, ...props }, ref) => {
+    const hasHorizontalPadding = /\b(px-|pl-|pr-)/.test(className) && !/\bpx-0\b/.test(className);
+    const hasVerticalPadding = /\b(py-|pt-|pb-)/.test(className) && !/\bpy-0\b/.test(className);
+    const spacingStyle = {
+      ...(hasHorizontalPadding ? {} : { paddingHorizontal: 14 }),
+      ...(hasVerticalPadding ? {} : { paddingVertical: 12 }),
+    };
+    const webOutlineReset = Platform.OS === 'web'
+      ? ({ outlineStyle: 'none', outlineWidth: 0, outlineColor: 'transparent', boxShadow: 'none' } as unknown as StyledInputProps['style'])
+      : undefined;
+
+    return (
+      <NativeTextInput
+        ref={ref}
+        {...props}
+        className={className}
+        style={[spacingStyle, style, webOutlineReset, { fontFamily: siteFace('Geist-Regular') }]}
+      />
+    );
+  }
 );
 TextInput.displayName = 'AppTextInput';

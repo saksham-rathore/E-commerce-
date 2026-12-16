@@ -86,20 +86,11 @@ export function StoreFooter() {
   const [connectOpen, setConnectOpen] = useState(true);
 
   return (
-    <Animated.View layout={LinearTransition.duration(180)} style={{ width: '100%', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 40, paddingBottom: 48, alignItems: 'center' }}>
+    <Animated.View layout={LinearTransition.duration(180)} style={{ width: '100%', backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E6E6E6', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 48, alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: 440 }}>
-        <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
-        <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Clothing</Text>
-        <Text style={{ fontSize: 13, fontWeight: '500', lineHeight: 23, color: '#333333', textAlign: 'center', marginTop: 18, marginBottom: 30 }}>
-          Near by Guru Mandir, Isagarh{'\n'}
-          District Ashok Nagar, M.P. 473335
-        </Text>
-
         <Animated.View
           layout={LinearTransition.duration(240)}
           style={{
-            borderTopWidth: 1,
-            borderTopColor: "#DCDCDC",
             overflow: "hidden",
           }}
         >
@@ -234,6 +225,15 @@ export function StoreFooter() {
             </Animated.View>
           )}
         </Animated.View>
+
+        <View style={{ marginTop: 32 }}>
+          <Text style={{ fontSize: 10, letterSpacing: 1.8, color: '#777777', textAlign: 'center' }}>VISIT OUR STORE</Text>
+          <Text style={{ fontSize: 19, fontWeight: '500', color: '#1A1A1A', textAlign: 'center', marginTop: 13 }}>SS Clothing</Text>
+          <Text style={{ fontSize: 13, fontWeight: '500', lineHeight: 23, color: '#333333', textAlign: 'center', marginTop: 18 }}>
+            Near by Guru Mandir, Isagarh{'\n'}
+            District Ashok Nagar, M.P. 473335
+          </Text>
+        </View>
       </View>
     </Animated.View>
   );

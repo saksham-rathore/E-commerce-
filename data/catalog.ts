@@ -2,11 +2,11 @@ import type { EditorialCollection, Product, ProductCategory, PromoCode, Shipping
 
 export const CATEGORIES: ProductCategory[] = ['All', 'Outerwear', 'Hoodies', 'Knitwear', 'Trousers', 'Tees', 'Accessories'];
 export const EDITORIAL_COLLECTIONS: EditorialCollection[] = [
-  { id: 'edit-01', eyebrow: 'THE NEW EDIT / 01', title: 'Dress for\nyourself.', subtitle: 'Easy pieces, beautiful details, and room to be you.', cta: 'Explore the edit', category: 'All', image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85', accentColor: '#A34D50' },
-  { id: 'edit-02', eyebrow: 'COLOUR PLAY / 02', title: 'Colour is\na mood.', subtitle: 'Bright layers for days that call for more.', cta: 'Shop the mood', category: 'Hoodies', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=1200&q=85', accentColor: '#A34D50' },
+  { id: 'edit-01', eyebrow: 'THE NEW EDIT / 01', title: 'Dress for\nyourself.', subtitle: 'Easy pieces, beautiful details, and room to be you.', cta: 'Explore the edit', category: 'All', image: require('../assets/images/hero-edit.jpg'), accentColor: '#A34D50' },
+  { id: 'edit-02', eyebrow: 'COLOUR PLAY / 02', title: 'Colour is\na mood.', subtitle: 'Bright layers for days that call for more.', cta: 'Shop the mood', category: 'Hoodies', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&fm=webp&q=80', accentColor: '#A34D50' },
 ];
 const sizes = ['XS', 'S', 'M', 'L', 'XL'];
-const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1000&q=85`;
+const photo = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&fm=webp&q=80`;
 export const PRODUCTS: Product[] = [
   { id: 'ss-trench', name: 'The Everyday Trench', subtitle: 'Lightweight cotton twill', category: 'Outerwear', price: 1890, originalPrice: 2190, rating: 4.9, reviewCount: 84, badge: 'NEW DROP', fit: 'Relaxed fit', featured: true, description: 'A throw-on layer with a soft drape and a waist tie you can style your way.', details: ['Cotton blend twill', 'Removable waist tie', 'Side pockets', 'Machine wash cold'], sizes, colors: [{ name: 'Sand', hex: '#C9B89D' }, { name: 'Ink', hex: '#26272B' }], images: [photo('photo-1539533018447-63fcce2678e3')] },
   { id: 'ss-knit', name: 'Crochet Fringe Poncho', subtitle: 'A soft statement layer', category: 'Knitwear', price: 980, rating: 4.8, reviewCount: 126, badge: 'BESTSELLER', fit: 'Relaxed drape', featured: true, description: 'An open crochet layer with a soft fringe finish. Made to throw over your everyday favourites.', details: ['Open crochet texture', 'Fringed hem', 'Relaxed drape', 'Hand wash cold'], sizes: ['ONE SIZE'], colors: [{ name: 'Ivory', hex: '#E7DDCA' }], images: [photo('photo-1434389677669-e08b4cac3105')] },

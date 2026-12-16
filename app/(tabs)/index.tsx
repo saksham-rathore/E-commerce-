@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import { useRouter } from 'expo-router';
 import { ArrowRight } from 'lucide-react-native';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,11 +19,11 @@ import { ProductDepartment } from '@/types/store';
 
 const face = Platform.OS === 'web' ? 'Editorial-Regular' : 'Geist-Regular';
 const faceMedium = Platform.OS === 'web' ? 'Editorial-Medium' : 'Geist-Medium';
-const departments: { label: string; value: ProductDepartment; image: string }[] = [
-  { label: 'Women', value: 'Women', image: 'https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=700&q=85' },
-  { label: 'Men', value: 'Men', image: 'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=700&q=85' },
-  { label: 'Girls', value: 'Girls', image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?auto=format&fit=crop&w=700&q=85' },
-  { label: 'Kids', value: 'Kids', image: 'https://images.unsplash.com/photo-1503919005314-30d93d07d823?auto=format&fit=crop&w=700&q=85' },
+const departments: { label: string; value: ProductDepartment; image: string | number }[] = [
+  { label: 'Women', value: 'Women', image: require('../../assets/images/dept-women.jpg') },
+  { label: 'Men', value: 'Men', image: require('../../assets/images/dept-men.jpg') },
+  { label: 'Girls', value: 'Girls', image: require('../../assets/images/dept-girls.jpg') },
+  { label: 'Kids', value: 'Kids', image: require('../../assets/images/dept-kids.jpg') },
 ];
 
 export default function HomeScreen() {
@@ -72,7 +72,7 @@ export default function HomeScreen() {
     {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="px-5 py-3 border-b border-hairline bg-white"><Text className="text-xs text-obsidian underline">Live products unavailable. Tap to retry.</Text></AnimatedPressable>}
     <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} decelerationRate="normal" refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refreshFromPull()} />}>
       <View style={{ height: heroHeight, overflow: 'hidden', backgroundColor: '#D7D2CC' }}>
-        <Animated.View style={[{ width: '100%', height: '100%' }, imageMotion]}><Image source={{ uri: EDITORIAL_COLLECTIONS[0].image }} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={300} /></Animated.View>
+        <Animated.View style={[{ width: '100%', height: '100%' }, imageMotion]}><Image source={typeof EDITORIAL_COLLECTIONS[0].image === 'string' ? { uri: EDITORIAL_COLLECTIONS[0].image } : EDITORIAL_COLLECTIONS[0].image} style={{ width: '100%', height: '100%' }} contentFit="cover" contentPosition="top" priority="high" loading="eager" transition={90} /></Animated.View>
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 230, backgroundColor: 'rgba(16,16,16,0.4)' }} />
         <View className="absolute bottom-9 left-5 right-5 items-center">
           <Text style={{ fontFamily: faceMedium, fontSize: 11, letterSpacing: 1.2, color: '#FFFFFF' }}>THE NEW EDIT</Text>
@@ -87,7 +87,7 @@ export default function HomeScreen() {
         <Text style={{ fontFamily: face, fontSize: 12, lineHeight: 19, color: '#555555', textAlign: 'center', marginTop: 12 }}>Thoughtful dressing for women, men and little ones.</Text>
       </Animated.View>
       <View className="px-5 pt-7 pb-5 flex-row justify-between items-end"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Explore the edit</Text><AnimatedPressable onPress={() => go('/(tabs)/discover')} className="border-b border-black pb-1"><Text style={{ fontFamily: face, fontSize: 12, color: '#1A1A1A' }}>View all</Text></AnimatedPressable></View>
-      <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={{ uri: item.image }} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" transition={250} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
+      <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" contentPosition="top" priority="high" transition={90} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
       <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text></View>
       <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
       <StoreFooter />

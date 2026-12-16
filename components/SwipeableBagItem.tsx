@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import { Minus, Plus, Trash2 } from 'lucide-react-native';
 import React from 'react';
 import { View } from 'react-native';
@@ -18,7 +18,7 @@ interface Props {
 export function SwipeableBagItem({ item, onIncrement, onDecrement, onRemove, onPressProduct }: Props) {
   return <View style={{ backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#E6E6E6', paddingVertical: 18, flexDirection: 'row', alignItems: 'flex-start' }}>
     <AnimatedPressable onPress={onPressProduct} accessibilityLabel={`View ${item.name}`}>
-      <Image source={{ uri: item.image }} style={{ width: 92, height: 116, backgroundColor: '#F5F5F5' }} contentFit="cover" transition={180} />
+      <Image source={{ uri: item.image }} style={{ width: 92, height: 116, backgroundColor: '#F5F5F5' }} contentFit="cover" transition={90} />
     </AnimatedPressable>
     <View style={{ flex: 1, marginLeft: 14, minWidth: 0 }}>
       <View className="flex-row items-start justify-between gap-2">

@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Check } from 'lucide-react-native';
 import React, { useEffect, useMemo } from 'react';
@@ -45,7 +45,7 @@ export function BagToast() {
         scaleTo={0.99}
         style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E6E6', borderLeftWidth: 3, borderLeftColor: '#9B7544', padding: 11, flexDirection: 'row', alignItems: 'center', shadowColor: '#000000', shadowOpacity: 0.12, shadowRadius: 15, shadowOffset: { width: 0, height: 6 }, elevation: 5 }}
       >
-        {image ? <Image source={{ uri: image }} style={{ width: 43, height: 50, backgroundColor: '#F5F5F5' }} contentFit="cover" /> : <View className="w-11 h-12 items-center justify-center"><Check size={20} color="#1A1A1A" /></View>}
+        {image ? <Image source={{ uri: image }} style={{ width: 43, height: 50, backgroundColor: '#F5F5F5' }} contentFit="cover" transition={0} /> : <View className="w-11 h-12 items-center justify-center"><Check size={20} color="#1A1A1A" /></View>}
         <View className="flex-1 ml-3 mr-2"><View className="flex-row items-center gap-1.5"><Check size={13} color="#9B7544" /><Text className="text-xs font-medium text-obsidian">{title}</Text></View><Text numberOfLines={1} className="text-[11px] text-ash mt-1">{subtitle}</Text></View>
         <View className="items-center"><ArrowRight size={17} color="#1A1A1A" strokeWidth={1.5} /><Text className="text-[10px] text-obsidian mt-1">Bag</Text></View>
       </AnimatedPressable>

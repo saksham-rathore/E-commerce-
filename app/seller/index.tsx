@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, ArrowRight, LogOut, Plus, ShieldCheck, Trash2 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
@@ -33,16 +33,20 @@ export default function SellerScreen() {
     setLoading(true);
     setError('');
     try {
-      const status = await apiRequest<{ claimed: boolean }>('/seller/status');
-      setClaimed(status.claimed);
       const token = await sellerSession.token();
+      const [status, meResult] = await Promise.all([
+        apiRequest<{ claimed: boolean }>('/seller/status'),
+        token
+          ? apiRequest<{ email: string }>('/seller/me', { token }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      setClaimed(status.claimed);
       if (token) {
-        try {
-          const me = await apiRequest<{ email: string }>('/seller/me', { token });
-          setEmail(me.email);
+        if (meResult) {
+          setEmail(meResult.email);
           setSignedIn(true);
-          await refresh();
-        } catch {
+          void refresh();
+        } else {
           await sellerSession.clear();
           setSignedIn(false);
         }
@@ -127,7 +131,7 @@ export default function SellerScreen() {
         {sellerProducts.length === 0 && <Text className="mt-8 text-sm text-ash leading-6">Your uploaded products will appear here and in the buyer collection.</Text>}
         <View className="mt-5">
           {sellerProducts.map((product) => <View key={product.id} className="flex-row gap-4 border-b border-hairline py-4">
-            <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" />
+            <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" loading="eager" transition={60} />
             <View className="flex-1 justify-between">
               <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? `${formatCurrency(product.deliveryCharge)} per item` : 'free'} · within {product.deliveryDays ?? 7} days</Text></View>
               <View className="flex-row gap-6">

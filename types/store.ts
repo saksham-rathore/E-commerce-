@@ -46,7 +46,7 @@ export interface EditorialCollection {
   subtitle: string;
   cta: string;
   category: ProductCategory;
-  image: string;
+  image: string | number;
   accentColor: string;
 }
 

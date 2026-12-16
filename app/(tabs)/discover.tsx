@@ -122,7 +122,7 @@ export default function DiscoverScreen() {
             onChangeText={setQuery}
             placeholder="Search clothing"
             placeholderTextColor="#777777"
-            className="flex-1 ml-2.5 text-[14px] text-obsidian"
+            className="flex-1 ml-2 px-2 py-2.5 text-[14px] text-obsidian"
           />
           {query.length > 0 && (
             <AnimatedPressable

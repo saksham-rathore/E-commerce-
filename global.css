@@ -2,13 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
+input,
+textarea,
+select,
+[contenteditable],
+input:hover,
+input:focus,
+input:focus-visible,
+input:active,
+textarea:hover,
+textarea:focus,
+textarea:focus-visible,
+textarea:active,
+select:hover,
+select:focus,
+select:focus-visible,
+select:active,
+[contenteditable]:hover,
+[contenteditable]:focus,
+[contenteditable]:focus-visible,
+[contenteditable]:active {
+  outline: none !important;
+  outline-width: 0 !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
 @font-face {
   font-family: Editorial-Regular;
   src: url('/fonts/editorial-regular.woff2') format('woff2');
   font-weight: 400;
+  font-display: swap;
 }
 @font-face {
   font-family: Editorial-Medium;
   src: url('/fonts/editorial-medium.woff2') format('woff2');
   font-weight: 500;
+  font-display: swap;
 }

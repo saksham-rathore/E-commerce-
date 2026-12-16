@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image, prefetchImages } from '@/components/StoreImage';
 import { Heart } from 'lucide-react-native';
 import React from 'react';
 import { useWindowDimensions, View } from 'react-native';
@@ -61,19 +61,19 @@ export function ProductCard({
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(Math.min(index, 6) * 55)
-        .duration(420)
-        .springify()
-        .damping(18)}
+      entering={FadeInDown.delay(Math.min(index, 4) * 20)
+        .duration(180)}
       style={{ width: cardWidth, flexShrink: 0 }}
     >
-      <AnimatedPressable scaleTo={0.97} onPress={onPress} className="w-full">
+      <AnimatedPressable scaleTo={0.97} onPressIn={() => prefetchImages(product.images)} onPress={onPress} className="w-full">
         <View className={minimal ? 'relative overflow-hidden bg-[#EEEDEB]' : 'relative overflow-hidden bg-surface-muted'}>
           <Image
             source={{ uri: product.images[0] }}
             style={{ width: cardWidth, height: cardWidth * (minimal ? 1.34 : 1.28) }}
             contentFit="cover"
-            transition={280}
+            priority={index < 4 ? 'high' : 'normal'}
+            loading={index < 4 ? 'eager' : 'lazy'}
+            transition={90}
           />
 
           {!minimal && product.badge && (

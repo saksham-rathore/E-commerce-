@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import * as ImagePicker from 'expo-image-picker';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, ImagePlus, Minus, Plus, X } from 'lucide-react-native';
@@ -16,6 +16,7 @@ import { saveSellerProduct, sellerSession, uploadSellerImage } from '@/lib/selle
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { ProductCategory, ProductDepartment } from '@/types/store';
 import { formatCurrency } from '@/utils/format';
+import { prepareImageUpload } from '@/utils/imageUpload';
 import { surchargeForSizeIndex } from '@/utils/pricing';
 
 const categories = CATEGORIES.filter((category): category is Exclude<ProductCategory, 'All'> => category !== 'All');
@@ -54,6 +55,7 @@ export default function SellerProductScreen() {
   const [details, setDetails] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const [error, setError] = useState('');
   const [authorized, setAuthorized] = useState(false);
 
@@ -99,22 +101,72 @@ export default function SellerProductScreen() {
   const pickImage = async () => {
     setError('');
     try {
-      if (images.length >= 8) throw new Error('You can add up to eight photos.');
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [4, 5], quality: 0.5, base64: true });
-      if (result.canceled) return;
-      const asset = result.assets[0];
-      const base64 = asset?.base64;
-      if (!base64) throw new Error('Could not read that photo. Choose another image.');
-      if (base64.length * 0.75 > 3 * 1024 * 1024) throw new Error('Choose a photo under 3 MB.');
+      const remaining = 8 - images.length;
+      if (remaining <= 0) throw new Error('You can add up to eight photos.');
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: true,
+        selectionLimit: remaining,
+        allowsEditing: false,
+        quality: 0.7,
+        base64: Platform.OS !== 'web',
+      });
+      if (result.canceled || !result.assets?.length) return;
+
+      const selected = result.assets.slice(0, remaining);
+      const truncated = result.assets.length > remaining;
       const token = await sellerSession.token();
       if (!token) throw new Error('Sign in again to upload photos.');
+
       setBusy(true);
-      const uploaded = await uploadSellerImage(base64, asset.mimeType || 'image/jpeg', token);
-      setImages((current) => [...current, uploaded.url]);
+      let completed = 0;
+      let flushed = 0;
+      let firstError = '';
+      const slots: (string | null)[] = new Array(selected.length).fill(null);
+      setUploadProgress(`0 / ${selected.length}`);
+
+      const flushReady = () => {
+        const ready: string[] = [];
+        while (flushed < slots.length && slots[flushed] !== null) {
+          if (slots[flushed]) ready.push(slots[flushed]!);
+          flushed += 1;
+        }
+        if (ready.length) {
+          setImages((current) => [...current, ...ready].slice(0, 8));
+        }
+      };
+
+      const uploadOne = async (asset: ImagePicker.ImagePickerAsset, idx: number) => {
+        try {
+          const payload = await prepareImageUpload(asset);
+          const uploaded = await uploadSellerImage(payload.base64, payload.mime, token);
+          slots[idx] = uploaded.url;
+        } catch (cause) {
+          slots[idx] = '';
+          if (!firstError) firstError = cause instanceof Error ? cause.message : 'Could not upload photo.';
+        } finally {
+          completed += 1;
+          setUploadProgress(`${completed} / ${selected.length}`);
+          flushReady();
+        }
+      };
+
+      const queue = selected.map((asset, idx) => ({ asset, idx }));
+      const workers = Array.from({ length: Math.min(3, queue.length) }, async () => {
+        while (queue.length) {
+          const next = queue.shift();
+          if (next) await uploadOne(next.asset, next.idx);
+        }
+      });
+      await Promise.all(workers);
+
+      if (firstError) setError(firstError);
+      else if (truncated) setError(`Added ${remaining} photos (maximum 8 per product).`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Could not upload photo.');
     } finally {
       setBusy(false);
+      setUploadProgress('');
     }
   };
   const save = async () => {
@@ -162,7 +214,7 @@ export default function SellerProductScreen() {
   };
   const field = (label: string, value: string, change: (value: string) => void, placeholder: string, multiline = false) => <View className="mb-5" key={label}>
     <Text className="text-xs font-bold text-obsidian mb-2">{label}</Text>
-    <TextInput value={value} onChangeText={change} placeholder={placeholder} placeholderTextColor="#777777" multiline={multiline} style={{ minHeight: multiline ? 96 : 50, textAlignVertical: multiline ? 'top' : 'center' }} className="border-b border-hairline px-0 py-3 text-sm text-obsidian" />
+    <TextInput value={value} onChangeText={change} placeholder={placeholder} placeholderTextColor="#777777" multiline={multiline} style={{ minHeight: multiline ? 96 : 50, textAlignVertical: multiline ? 'top' : 'center' }} className="border-b border-hairline px-3.5 py-3 text-sm text-obsidian" />
   </View>;
   const moneyField = (label: string, value: string, change: (value: string) => void, minimum: number) => {
     const adjust = (delta: number) => change(String(Math.max(minimum, Math.round(((Number(value) || 0) + delta) * 100) / 100)));
@@ -180,10 +232,10 @@ export default function SellerProductScreen() {
       <Text className="text-[10px] tracking-[2px] font-bold text-terracotta">YOUR COLLECTION</Text>
       <Text style={{ fontFamily: 'Lastik-Regular', fontSize: 38, lineHeight: 44, color: '#1A1A1A', marginBottom: 24 }}>{id ? 'Refine this piece.' : 'Add something new.'}</Text>
       <Text className="text-xs font-bold text-obsidian mb-2">Photos · {images.length}/8</Text>
-      <Text className="text-[11px] text-ash mb-3">Add the first photo for each colour in the same order as your colour list.</Text>
+      <Text className="text-[11px] text-ash mb-3">Select one or multiple photos at once. Add the first photo for each colour in the same order as your colour list.</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingBottom: 18 }}>
-        {images.map((image, index) => <View key={image} className="relative"><Image source={{ uri: resolveImage(image) }} style={{ width: 94, height: 116 }} contentFit="cover" /><AnimatedPressable onPress={() => setImages((current) => current.filter((_, i) => i !== index))} className="absolute right-0 top-0 bg-obsidian p-1"><X size={15} color="#FFFFFF" /></AnimatedPressable></View>)}
-        <AnimatedPressable onPress={pickImage} disabled={busy || images.length >= 8} className="w-[94px] h-[116px] border border-hairline items-center justify-center bg-surface"><ImagePlus size={24} color="#9B7544" /><Text className="text-[11px] text-ash mt-2">Add photo</Text></AnimatedPressable>
+        {images.map((image, index) => <View key={image} className="relative"><Image source={{ uri: resolveImage(image) }} style={{ width: 94, height: 116 }} contentFit="cover" loading="eager" transition={60} /><AnimatedPressable onPress={() => setImages((current) => current.filter((_, i) => i !== index))} className="absolute right-0 top-0 bg-obsidian p-1"><X size={15} color="#FFFFFF" /></AnimatedPressable></View>)}
+        <AnimatedPressable onPress={pickImage} disabled={busy || images.length >= 8} className="w-[94px] h-[116px] border border-hairline items-center justify-center bg-surface px-2"><ImagePlus size={24} color="#9B7544" /><Text className="text-[11px] text-ash mt-2 text-center">{uploadProgress ? `Uploading\n${uploadProgress}` : 'Add photos'}</Text></AnimatedPressable>
       </ScrollView>
       {field('Product name', name, setName, 'e.g. Linen Day Dress')}
       {field('Short line', subtitle, setSubtitle, 'e.g. Light, easy, everyday')}

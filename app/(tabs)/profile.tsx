@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image } from '@/components/StoreImage';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Heart, Package, Store } from 'lucide-react-native';
 import React, { useState } from 'react';

@@ -23,15 +23,19 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const refreshCatalog = useCatalogStore((state) => state.refresh);
-  const [fontsLoaded, fontError] = useFonts({
-    'Lastik-Regular': require('../assets/fonts/Lastik-Regular.otf'),
-    'Geist-Regular': require('../assets/fonts/Geist-Regular.ttf'),
-    'Geist-Medium': require('../assets/fonts/Geist-Medium.ttf'),
-    'Geist-SemiBold': require('../assets/fonts/Geist-SemiBold.ttf'),
-    'Geist-Bold': require('../assets/fonts/Geist-Bold.ttf'),
-    'Geist-ExtraBold': require('../assets/fonts/Geist-ExtraBold.ttf'),
-    'Geist-Black': require('../assets/fonts/Geist-Black.ttf'),
-  });
+  const [fontsLoaded, fontError] = useFonts(
+    Platform.OS === 'web'
+      ? { 'Lastik-Regular': require('../assets/fonts/Lastik-Regular.otf') }
+      : {
+          'Lastik-Regular': require('../assets/fonts/Lastik-Regular.otf'),
+          'Geist-Regular': require('../assets/fonts/Geist-Regular.ttf'),
+          'Geist-Medium': require('../assets/fonts/Geist-Medium.ttf'),
+          'Geist-SemiBold': require('../assets/fonts/Geist-SemiBold.ttf'),
+          'Geist-Bold': require('../assets/fonts/Geist-Bold.ttf'),
+          'Geist-ExtraBold': require('../assets/fonts/Geist-ExtraBold.ttf'),
+          'Geist-Black': require('../assets/fonts/Geist-Black.ttf'),
+        }
+  );
   useEffect(() => {
     void refreshCatalog();
     const subscription = AppState.addEventListener('change', (state) => {
@@ -52,7 +56,7 @@ export default function RootLayout() {
     if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded, fontError]);
 
-  if (!fontsLoaded && !fontError) return null;
+  if (Platform.OS !== 'web' && !fontsLoaded && !fontError) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, width: Platform.OS === 'web' ? '100%' : undefined, maxWidth: Platform.OS === 'web' ? 430 : undefined, alignSelf: Platform.OS === 'web' ? 'center' : undefined }}>

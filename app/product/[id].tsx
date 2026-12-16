@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { StoreImage as Image, prefetchImages } from '@/components/StoreImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, ChevronDown, ChevronRight, Heart, Share2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
@@ -48,6 +48,7 @@ export default function ProductDetailScreen() {
     setColorName(found.colors[0].name);
     setImageIndex(0);
     recordView(found.id);
+    prefetchImages(found.images);
   }, [found?.id, recordView]);
   const selectedColor = product.colors.find((item) => item.name === colorName) ?? product.colors[0];
   const price = priceForSize(product, size);
@@ -91,7 +92,7 @@ export default function ProductDetailScreen() {
     <ScrollView showsVerticalScrollIndicator={false}>
       <View className="bg-surface-muted">
         <ScrollView ref={galleryRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onGalleryScroll}>
-          {product.images.map((uri, index) => <Image key={`${product.id}-${index}`} source={{ uri }} style={{ width: galleryWidth, height: galleryWidth * 1.05 }} contentFit="cover" transition={250} />)}
+          {product.images.map((uri, index) => <Image key={`${product.id}-${index}`} source={{ uri }} style={{ width: galleryWidth, height: galleryWidth * 1.05 }} contentFit="cover" priority={index === 0 ? 'high' : 'normal'} loading="eager" transition={90} />)}
         </ScrollView>
         {product.images.length > 1 && <View className="absolute bottom-4 left-0 right-0 flex-row items-center justify-center gap-1.5">{product.images.map((_, index) => <View key={index} style={{ width: index === imageIndex ? 22 : 6, height: 2, backgroundColor: index === imageIndex ? '#1A1A1A' : '#AFAFAF' }} />)}</View>}
       </View>
@@ -108,7 +109,7 @@ export default function ProductDetailScreen() {
           {regularPrice != null ? `Offer price for size ${size} · Save ${formatCurrency(regularPrice - price)}` : `Price for size ${size}`}
         </Text>
         <View className="mt-8"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Colours</Text><Text className="text-xs text-obsidian">{selectedColor.name}</Text></View>
-          <View className="flex-row flex-wrap gap-2">{product.colors.map((color) => <AnimatedPressable key={color.name} onPress={() => selectColor(color.name)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: imageForColor(product, color.name) }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
+          <View className="flex-row flex-wrap gap-2">{product.colors.map((color) => <AnimatedPressable key={color.name} onPress={() => selectColor(color.name)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: imageForColor(product, color.name) }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" transition={0} /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
         </View>
         <View className="mt-6 border-t border-hairline pt-5"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Sizes</Text><AnimatedPressable onPress={() => setSizeGuideOpen(true)}><Text className="text-xs text-ash underline">Size guide</Text></AnimatedPressable></View>
           <View className="flex-row flex-wrap gap-2">{product.sizes.map((option) => <AnimatedPressable key={option} onPress={() => setSize(option)} accessibilityLabel={`Select size ${option}`} className={`min-w-[48px] h-11 px-3 items-center justify-center border ${option === size ? 'border-obsidian' : 'border-hairline bg-[#F8F8F8]'}`}><Text className="text-xs text-obsidian">{option}</Text></AnimatedPressable>)}</View>

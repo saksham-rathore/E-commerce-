@@ -20,11 +20,13 @@ function httpError(status, message) {
 async function ready() {
   if (!initialized) initialized = (async () => {
     const sql = database();
-    await sql`CREATE TABLE IF NOT EXISTS ss_seller (id integer PRIMARY KEY CHECK (id = 1), email text NOT NULL, salt text NOT NULL, hash text NOT NULL)`;
-    await sql`CREATE TABLE IF NOT EXISTS ss_products (id text PRIMARY KEY, data jsonb NOT NULL, sort_order bigint NOT NULL)`;
-    await sql`CREATE TABLE IF NOT EXISTS ss_images (url text PRIMARY KEY)`;
-    await sql`CREATE TABLE IF NOT EXISTS ss_meta (key text PRIMARY KEY)`;
-    await sql`CREATE TABLE IF NOT EXISTS ss_auth_attempts (ip_hash text PRIMARY KEY, attempts integer NOT NULL, window_start timestamptz NOT NULL)`;
+    await sql.transaction([
+      sql`CREATE TABLE IF NOT EXISTS ss_seller (id integer PRIMARY KEY CHECK (id = 1), email text NOT NULL, salt text NOT NULL, hash text NOT NULL)`,
+      sql`CREATE TABLE IF NOT EXISTS ss_products (id text PRIMARY KEY, data jsonb NOT NULL, sort_order bigint NOT NULL)`,
+      sql`CREATE TABLE IF NOT EXISTS ss_images (url text PRIMARY KEY)`,
+      sql`CREATE TABLE IF NOT EXISTS ss_meta (key text PRIMARY KEY)`,
+      sql`CREATE TABLE IF NOT EXISTS ss_auth_attempts (ip_hash text PRIMARY KEY, attempts integer NOT NULL, window_start timestamptz NOT NULL)`,
+    ]);
     await sql.transaction([
       sql`INSERT INTO ss_products (id, data, sort_order)
           SELECT item->>'id', item, (ordinal - 1)::bigint
