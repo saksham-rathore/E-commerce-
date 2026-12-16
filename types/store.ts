@@ -1,17 +1,22 @@
 export type ProductCategory =
   | 'All'
-  | 'Outerwear'
-  | 'Hoodies'
-  | 'Knitwear'
-  | 'Trousers'
-  | 'Tees'
-  | 'Accessories';
+  | 'Western wear'
+  | 'Bottom wear'
+  | 'Kids wear'
+  | 'Inner wear'
+  | 'Womens wear'
+  | 'Mens wear'
+  | 'Co-ord set'
+  | 'Trouser set'
+  | 'Top & T-shirt';
 
 export type ProductDepartment = 'Girls' | 'Women' | 'Men' | 'Boys' | 'Kids';
 
 export interface ProductColor {
   name: string;
   hex: string;
+  sizes?: string[];
+  soldOutSizes?: string[];
 }
 
 export interface Product {

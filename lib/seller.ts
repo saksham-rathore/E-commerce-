@@ -22,7 +22,7 @@ export type SellerProductInput = {
   featured: boolean;
   details: string[];
   sizes: string[];
-  colors: { name: string; hex: string }[];
+  colors: { name: string; hex: string; sizes?: string[]; soldOutSizes?: string[] }[];
   images: string[];
 };
 

@@ -13,6 +13,7 @@ import { apiRequest } from '@/lib/api';
 import { deleteSellerProduct, loginSeller, registerSeller, sellerSession } from '@/lib/seller';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { formatCurrency } from '@/utils/format';
+import { isProductSoldOut } from '@/utils/productVariants';
 
 export default function SellerScreen() {
   const router = useRouter();
@@ -130,16 +131,20 @@ export default function SellerScreen() {
         </AnimatedPressable>
         {sellerProducts.length === 0 && <Text className="mt-8 text-sm text-ash leading-6">Your uploaded products will appear here and in the buyer collection.</Text>}
         <View className="mt-5">
-          {sellerProducts.map((product) => <View key={product.id} className="flex-row gap-4 border-b border-hairline py-4">
-            <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" loading="eager" transition={60} />
-            <View className="flex-1 justify-between">
-              <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? `${formatCurrency(product.deliveryCharge)} per item` : 'free'} · within {product.deliveryDays ?? 7} days</Text></View>
-              <View className="flex-row gap-6">
-                <AnimatedPressable onPress={() => router.push({ pathname: '/seller/product', params: { id: product.id } })}><Text className="text-xs font-bold text-terracotta">Edit</Text></AnimatedPressable>
-                <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#9B7544" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>
+          {sellerProducts.map((product) => {
+            const soldOut = isProductSoldOut(product);
+            const soldOutCount = product.colors.reduce((total, color) => total + (color.soldOutSizes?.length || 0), 0);
+            return <View key={product.id} className="flex-row gap-4 border-b border-hairline py-4">
+              <Image source={{ uri: product.images[0] }} style={{ width: 72, height: 90 }} contentFit="cover" loading="eager" transition={60} />
+              <View className="flex-1 justify-between">
+                <View><Text className="text-sm font-semibold text-obsidian" numberOfLines={2}>{product.name}</Text><Text className="text-xs text-ash mt-1">{product.department || 'Girls'} · {product.category} · {formatCurrency(product.price)}{soldOut ? ' · Sold out' : soldOutCount > 0 ? ` · ${soldOutCount} sold out` : ''}</Text><Text className="text-[11px] text-ash mt-1">Delivery {product.deliveryCharge ? `${formatCurrency(product.deliveryCharge)} per item` : 'free'} · within {product.deliveryDays ?? 7} days</Text></View>
+                <View className="flex-row gap-6">
+                  <AnimatedPressable onPress={() => router.push({ pathname: '/seller/product', params: { id: product.id } })}><Text className="text-xs font-bold text-terracotta">Edit</Text></AnimatedPressable>
+                  <AnimatedPressable onPress={() => remove(product.id, product.name)} className="flex-row items-center gap-1"><Trash2 size={13} color="#9B7544" /><Text className="text-xs text-terracotta">Remove</Text></AnimatedPressable>
+                </View>
               </View>
-            </View>
-          </View>)}
+            </View>;
+          })}
         </View>
       </> : <>
         <Text className="mt-3 text-sm text-ash leading-6">{claimed ? 'Sign in to manage the collection.' : 'Claim the one available seller account with your store setup key.'}</Text>

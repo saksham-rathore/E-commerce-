@@ -16,7 +16,7 @@ import { STANDARD_DELIVERY_DAYS, STANDARD_SHIPPING_FEE, useStore } from '@/store
 import { useToastStore } from '@/store/useToastStore';
 import { formatCurrency } from '@/utils/format';
 import { baseSizeForProduct, originalPriceForSize, priceForSize } from '@/utils/pricing';
-import { colorForImageIndex, imageForColor, imageIndexForColor } from '@/utils/productVariants';
+import { colorForImageIndex, firstAvailableColorName, firstAvailableSizeForColor, imageForColor, imageIndexForColor, isColorSoldOut, isSizeSoldOut, sizesForColor } from '@/utils/productVariants';
 import { productWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function ProductDetailScreen() {
@@ -34,8 +34,8 @@ export default function ProductDetailScreen() {
   const addToBag = useStore((state) => state.addToBag);
   const recordView = useStore((state) => state.recordView);
   const showToast = useToastStore((state) => state.showToast);
-  const [size, setSize] = useState(baseSizeForProduct(product));
-  const [colorName, setColorName] = useState(product.colors[0].name);
+  const [size, setSize] = useState(firstAvailableSizeForColor(product, product.colors[0]?.name || '') ?? baseSizeForProduct(product));
+  const [colorName, setColorName] = useState(firstAvailableColorName(product));
   const [imageIndex, setImageIndex] = useState(0);
   const galleryRef = useRef<ScrollViewInstance>(null);
   const [descriptionOpen, setDescriptionOpen] = useState(false);
@@ -44,39 +44,60 @@ export default function ProductDetailScreen() {
   const [buying, setBuying] = useState(false);
   useEffect(() => {
     if (!found) return;
-    setSize(baseSizeForProduct(found));
-    setColorName(found.colors[0].name);
-    setImageIndex(0);
+    const initialColor = firstAvailableColorName(found);
+    const initialSizes = sizesForColor(found, initialColor);
+    const initialSize = firstAvailableSizeForColor(found, initialColor)
+      ?? baseSizeForProduct({ ...found, sizes: initialSizes });
+    setColorName(initialColor);
+    setSize(initialSize);
+    setImageIndex(imageIndexForColor(found, initialColor));
     recordView(found.id);
     prefetchImages(found.images);
   }, [found?.id, recordView]);
   const selectedColor = product.colors.find((item) => item.name === colorName) ?? product.colors[0];
-  const price = priceForSize(product, size);
-  const regularPrice = originalPriceForSize(product, size);
+  const colorSizes = sizesForColor(product, selectedColor.name);
+  const activeSize = colorSizes.includes(size)
+    ? size
+    : (firstAvailableSizeForColor(product, selectedColor.name) ?? colorSizes[0] ?? '');
+  const selectedSoldOut = !activeSize || isSizeSoldOut(product, selectedColor.name, activeSize);
+  const colorSoldOut = isColorSoldOut(product, selectedColor.name);
+  const price = priceForSize(product, activeSize);
+  const regularPrice = originalPriceForSize(product, activeSize);
   const delivery = product.deliveryCharge ?? STANDARD_SHIPPING_FEE;
   const deliveryDays = product.deliveryDays ?? STANDARD_DELIVERY_DAYS;
+  const syncSizeForColor = (nextColorName: string) => {
+    const nextSizes = sizesForColor(product, nextColorName);
+    if (!nextSizes.includes(size) || isSizeSoldOut(product, nextColorName, size)) {
+      setSize(firstAvailableSizeForColor(product, nextColorName) ?? nextSizes[0] ?? '');
+    }
+  };
   const onGalleryScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const nextImage = Math.round(event.nativeEvent.contentOffset.x / galleryWidth);
     setImageIndex(nextImage);
     const nextColor = colorForImageIndex(product, nextImage);
-    if (nextColor) setColorName(nextColor);
+    if (nextColor) {
+      setColorName(nextColor);
+      syncSizeForColor(nextColor);
+    }
   };
   const selectColor = (name: string) => {
     setColorName(name);
+    syncSizeForColor(name);
     const nextImage = imageIndexForColor(product, name);
     setImageIndex(nextImage);
     galleryRef.current?.scrollTo({ x: nextImage * galleryWidth, animated: true });
   };
   const buy = async () => {
-    if (buying) return;
+    if (buying || selectedSoldOut) return;
     setBuying(true);
-    try { await Linking.openURL(productWhatsAppUrl(product, size, selectedColor)); }
+    try { await Linking.openURL(productWhatsAppUrl(product, activeSize, selectedColor)); }
     catch { Alert.alert('WhatsApp unavailable', 'Open this store on a device with WhatsApp and try again.'); }
     finally { setTimeout(() => setBuying(false), 900); }
   };
   const add = () => {
-    addToBag(product, size, selectedColor);
-    showToast('Added to bag', `${product.name} · ${size} / ${selectedColor.name}`, imageForColor(product, selectedColor.name));
+    if (selectedSoldOut) return;
+    addToBag(product, activeSize, selectedColor);
+    showToast('Added to bag', `${product.name} · ${activeSize} / ${selectedColor.name}`, imageForColor(product, selectedColor.name));
   };
   const share = async () => {
     try { await Share.share({ message: `${product.name} · ${formatCurrency(price)}\n${typeof window !== 'undefined' ? window.location.href : ''}` }); }
@@ -106,16 +127,20 @@ export default function ProductDetailScreen() {
           {regularPrice != null && <Text style={{ fontSize: 13, color: '#777777', textDecorationLine: 'line-through' }}>{formatCurrency(regularPrice)}</Text>}
         </View>
         <Text style={{ fontSize: 11, color: '#777777', marginTop: 4 }}>
-          {regularPrice != null ? `Offer price for size ${size} · Save ${formatCurrency(regularPrice - price)}` : `Price for size ${size}`}
+          {colorSoldOut
+            ? `Sold out in ${selectedColor.name}`
+            : regularPrice != null
+              ? `Offer price for size ${activeSize} · Save ${formatCurrency(regularPrice - price)}`
+              : `Price for size ${activeSize}`}
         </Text>
-        <View className="mt-8"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Colours</Text><Text className="text-xs text-obsidian">{selectedColor.name}</Text></View>
-          <View className="flex-row flex-wrap gap-2">{product.colors.map((color) => <AnimatedPressable key={color.name} onPress={() => selectColor(color.name)} accessibilityLabel={`Select ${color.name}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: imageForColor(product, color.name) }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5' }} contentFit="cover" transition={0} /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} /></View></AnimatedPressable>)}</View>
+        <View className="mt-8"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Colours</Text><Text className="text-xs text-obsidian">{selectedColor.name}{colorSoldOut ? ' · Sold out' : ''}</Text></View>
+          <View className="flex-row flex-wrap gap-2">{product.colors.map((color) => { const swatchSoldOut = isColorSoldOut(product, color.name); return <AnimatedPressable key={color.name} onPress={() => selectColor(color.name)} accessibilityLabel={`Select ${color.name}${swatchSoldOut ? ', sold out' : ''}`} className={`w-[72px] p-1 border ${color.name === selectedColor.name ? 'border-obsidian' : 'border-transparent'}`}><View className="relative"><Image source={{ uri: imageForColor(product, color.name) }} style={{ width: 62, height: 67, backgroundColor: '#F5F5F5', opacity: swatchSoldOut ? 0.55 : 1 }} contentFit="cover" transition={0} /><View style={{ width: 17, height: 17, borderRadius: 9, backgroundColor: color.hex, borderWidth: 1, borderColor: '#FFFFFF', position: 'absolute', right: 3, bottom: 3 }} />{swatchSoldOut && <View style={{ position: 'absolute', left: 0, right: 0, top: 24, backgroundColor: 'rgba(26,26,26,0.78)', paddingVertical: 2 }}><Text style={{ fontSize: 8, color: '#FFFFFF', textAlign: 'center', fontWeight: '700' }}>SOLD OUT</Text></View>}</View></AnimatedPressable>; })}</View>
         </View>
-        <View className="mt-6 border-t border-hairline pt-5"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Sizes</Text><AnimatedPressable onPress={() => setSizeGuideOpen(true)}><Text className="text-xs text-ash underline">Size guide</Text></AnimatedPressable></View>
-          <View className="flex-row flex-wrap gap-2">{product.sizes.map((option) => <AnimatedPressable key={option} onPress={() => setSize(option)} accessibilityLabel={`Select size ${option}`} className={`min-w-[48px] h-11 px-3 items-center justify-center border ${option === size ? 'border-obsidian' : 'border-hairline bg-[#F8F8F8]'}`}><Text className="text-xs text-obsidian">{option}</Text></AnimatedPressable>)}</View>
+        <View className="mt-6 border-t border-hairline pt-5"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Sizes · {selectedColor.name}</Text><AnimatedPressable onPress={() => setSizeGuideOpen(true)}><Text className="text-xs text-ash underline">Size guide</Text></AnimatedPressable></View>
+          <View className="flex-row flex-wrap gap-2">{colorSizes.map((option) => { const soldOut = isSizeSoldOut(product, selectedColor.name, option); const active = option === activeSize && !soldOut; return <AnimatedPressable key={option} disabled={soldOut} onPress={() => setSize(option)} accessibilityLabel={`Select size ${option}${soldOut ? ', sold out' : ''}`} className={`min-w-[54px] h-11 px-3 items-center justify-center border ${soldOut ? 'border-hairline bg-[#F5F5F5] opacity-65' : active ? 'border-obsidian' : 'border-hairline bg-[#F8F8F8]'}`}><Text className={`text-xs ${soldOut ? 'text-ash line-through' : 'text-obsidian'}`}>{option}</Text>{soldOut && <Text className="text-[8px] font-bold text-terracotta uppercase">Sold out</Text>}</AnimatedPressable>; })}</View>
         </View>
-        <AnimatedPressable onPress={buy} disabled={buying} className="h-14 rounded-full bg-obsidian flex-row items-center justify-center gap-3 mt-9"><EditorialIcon name="whatsapp" size={18} /><Text className="text-sm font-medium text-white">{buying ? 'Opening WhatsApp…' : 'Contact seller on WhatsApp'}</Text></AnimatedPressable>
-        <AnimatedPressable onPress={add} className="h-12 items-center justify-center mt-2 border-b border-hairline"><Text className="text-xs text-obsidian underline">Add to bag</Text></AnimatedPressable>
+        <AnimatedPressable onPress={buy} disabled={buying || selectedSoldOut} className={`h-14 rounded-full flex-row items-center justify-center gap-3 mt-9 ${selectedSoldOut ? 'bg-ash opacity-60' : 'bg-obsidian'}`}><EditorialIcon name="whatsapp" size={18} /><Text className="text-sm font-medium text-white">{selectedSoldOut ? 'Sold out' : buying ? 'Opening WhatsApp…' : 'Contact seller on WhatsApp'}</Text></AnimatedPressable>
+        <AnimatedPressable onPress={add} disabled={selectedSoldOut} className={`h-12 items-center justify-center mt-2 border-b border-hairline ${selectedSoldOut ? 'opacity-45' : ''}`}><Text className="text-xs text-obsidian underline">{selectedSoldOut ? 'Unavailable in this size' : 'Add to bag'}</Text></AnimatedPressable>
         <Text className="text-xs text-ash leading-5 mt-4">Our seller can help with sizing, availability, delivery and payment. Your selection is included in the message.</Text>
         <Animated.View layout={LinearTransition.duration(220)} className="mt-10">
           <Text className="text-sm text-charcoal leading-6" numberOfLines={descriptionOpen ? undefined : 3}>{product.description}</Text>
@@ -132,8 +157,8 @@ export default function ProductDetailScreen() {
         <Pressable onPress={() => setSizeGuideOpen(false)} accessibilityLabel="Close size guide" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0,0,0,0.4)' }} />
         <Animated.View entering={FadeInDown.duration(220)} style={{ backgroundColor: '#FFFFFF', paddingHorizontal: 20, paddingTop: 20, paddingBottom: Math.max(insets.bottom, 24) }}>
           <View className="flex-row justify-between items-center"><Text className="text-base text-obsidian">Size guide</Text><AnimatedPressable onPress={() => setSizeGuideOpen(false)} accessibilityLabel="Close size guide" className="w-10 h-10 items-end justify-center"><X size={20} color="#1A1A1A" /></AnimatedPressable></View>
-          <Text className="text-xs text-ash mt-2">Available sizes · {product.fit}</Text>
-          <View className="flex-row flex-wrap gap-2 mt-5">{product.sizes.map((option) => <View key={option} className="border border-hairline min-w-[48px] h-11 px-3 items-center justify-center"><Text className="text-xs text-obsidian">{option}</Text></View>)}</View>
+          <Text className="text-xs text-ash mt-2">Available sizes for {selectedColor.name} · {product.fit}</Text>
+          <View className="flex-row flex-wrap gap-2 mt-5">{colorSizes.map((option) => { const soldOut = isSizeSoldOut(product, selectedColor.name, option); return <View key={option} className={`border border-hairline min-w-[54px] h-11 px-3 items-center justify-center ${soldOut ? 'bg-[#F5F5F5] opacity-65' : ''}`}><Text className={`text-xs ${soldOut ? 'text-ash line-through' : 'text-obsidian'}`}>{option}</Text>{soldOut && <Text className="text-[8px] font-bold text-terracotta uppercase">Sold out</Text>}</View>; })}</View>
           <Text className="text-xs text-ash leading-5 mt-5">Contact the seller for garment measurements and fit advice.</Text>
         </Animated.View>
       </View>

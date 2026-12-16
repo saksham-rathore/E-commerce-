@@ -16,6 +16,7 @@ import { Product } from '@/types/store';
 import { formatCurrency } from '@/utils/format';
 import { triggerMediumHaptic } from '@/utils/haptics';
 import { baseSizeForProduct, originalPriceForSize, priceForSize } from '@/utils/pricing';
+import { isProductSoldOut } from '@/utils/productVariants';
 
 interface ProductCardProps {
   product: Product;
@@ -42,6 +43,8 @@ export function ProductCard({
   const offerPrice = priceForSize(product, displaySize);
   const actualPrice = originalPriceForSize(product, displaySize);
   const hasOffer = actualPrice != null && actualPrice > offerPrice;
+  const soldOut = isProductSoldOut(product);
+  const badgeLabel = soldOut ? 'SOLD OUT' : !minimal ? product.badge : undefined;
   const heartScale = useSharedValue(1);
 
   const heartAnimStyle = useAnimatedStyle(() => ({
@@ -76,10 +79,10 @@ export function ProductCard({
             transition={90}
           />
 
-          {!minimal && product.badge && (
+          {badgeLabel && (
             <View className="absolute top-0 left-0 bg-obsidian px-2.5 py-1">
               <Text className="text-[9px] font-bold tracking-widest text-white uppercase">
-                {product.badge}
+                {badgeLabel}
               </Text>
             </View>
           )}

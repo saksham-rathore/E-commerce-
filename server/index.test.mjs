@@ -50,7 +50,7 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(registration.status, 201);
     const token = registration.data.token;
     const starter = starterProducts[0];
-    const starterEdit = await call(`/seller/products/${starter.id}`, 'PUT', { ...starter, price: starter.price + 10, deliveryCharge: 25, returnEligible: false }, token);
+    const starterEdit = await call(`/seller/products/${starter.id}`, 'PUT', { ...starter, category: 'Western wear', price: starter.price + 10, deliveryCharge: 25, returnEligible: false }, token);
     assert.equal(starterEdit.status, 200, JSON.stringify(starterEdit.data));
     assert.equal(starterEdit.data.product.deliveryCharge, 25);
     assert.equal(starterEdit.data.product.returnEligible, false);
@@ -62,7 +62,7 @@ test('only one seller can claim the account and only that seller can manage prod
     const upload = await call('/seller/images', 'POST', { mime: 'image/png', base64: image.toString('base64') }, token);
     assert.equal(upload.status, 201);
     const product = {
-      name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Tees', department: 'Girls', price: 490, deliveryCharge: 49, returnEligible: true,
+      name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Top & T-shirt', department: 'Girls', price: 490, deliveryCharge: 49, returnEligible: true,
       description: 'A soft cotton piece for warm days.', fit: 'Relaxed fit',
       details: ['Cotton'], sizes: ['S', 'M'], colors: [{ name: 'Ivory', hex: '#F2E8D9' }, { name: 'Ink', hex: '#26272B' }],
       images: [upload.data.url],
@@ -82,10 +82,23 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(edited.data.product.deliveryDays, 9);
     assert.equal(edited.data.product.returnEligible, false);
     assert.equal((await call('/products')).data.products[0].returnEligible, false);
-    const raised = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 590, deliveryCharge: 79, returnEligible: true }, token);
+    const raised = await call(`/seller/products/${created.data.product.id}`, 'PUT', {
+      ...product,
+      price: 590,
+      deliveryCharge: 79,
+      returnEligible: true,
+      colors: [
+        { name: 'Ivory', hex: '#F2E8D9', sizes: ['S', 'M'], soldOutSizes: ['S', 'INVALID'] },
+        { name: 'Ink', hex: '#26272B', sizes: ['M', 'L'], soldOutSizes: [] },
+      ],
+    }, token);
     assert.equal(raised.data.product.price, 590);
     assert.equal(raised.data.product.deliveryCharge, 79);
     assert.equal(raised.data.product.returnEligible, true);
+    assert.deepEqual(raised.data.product.colors, [
+      { name: 'Ivory', hex: '#F2E8D9', sizes: ['S', 'M'], soldOutSizes: ['S'] },
+      { name: 'Ink', hex: '#26272B', sizes: ['M', 'L'] },
+    ]);
     assert.equal((await call(`/seller/products/${created.data.product.id}`, 'DELETE', undefined, token)).status, 200);
     assert.equal((await call('/products')).data.products.length, 11);
     assert.equal((await call(`/seller/products/${starter.id}`, 'DELETE', undefined, token)).status, 200);

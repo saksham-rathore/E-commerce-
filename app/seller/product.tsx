@@ -10,8 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { StoreFooter } from '@/components/StoreFooter';
 import { CATEGORIES } from '@/data/catalog';
-import { API_BASE, resolveImage } from '@/lib/api';
-import { apiRequest } from '@/lib/api';
+import { API_BASE, apiRequest, normalizeCategory, resolveImage } from '@/lib/api';
 import { saveSellerProduct, sellerSession, uploadSellerImage } from '@/lib/seller';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { ProductCategory, ProductDepartment } from '@/types/store';
@@ -30,6 +29,16 @@ const suggestedSizes: Record<ProductDepartment, string> = {
   Kids: '2-3Y, 4-5Y, 6-7Y, 8-9Y',
 };
 
+const parseColorEntries = (text: string) =>
+  entries(text).map((entry) => {
+    const separator = entry.lastIndexOf(':');
+    const colorName = separator >= 0 ? entry.slice(0, separator).trim() : '';
+    const hex = separator >= 0 ? entry.slice(separator + 1).trim() : '';
+    return { name: colorName, hex, valid: Boolean(colorName && /^#[0-9a-fA-F]{6}$/.test(hex)) };
+  });
+
+type ColorStockMap = Record<string, { sizesText?: string; soldOut: string[] }>;
+
 export default function SellerProductScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
@@ -39,7 +48,7 @@ export default function SellerProductScreen() {
   const existing = sellerProducts.find((product) => product.id === id);
   const [name, setName] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [category, setCategory] = useState<Exclude<ProductCategory, 'All'>>('Tees');
+  const [category, setCategory] = useState<Exclude<ProductCategory, 'All'>>('Western wear');
   const [department, setDepartment] = useState<ProductDepartment>('Girls');
   const [price, setPrice] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
@@ -52,6 +61,7 @@ export default function SellerProductScreen() {
   const [featured, setFeatured] = useState(false);
   const [sizes, setSizes] = useState(suggestedSizes.Girls);
   const [colorVariants, setColorVariants] = useState('Sand:#C9B89D');
+  const [colorStock, setColorStock] = useState<ColorStockMap>({});
   const [details, setDetails] = useState('');
   const [images, setImages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -81,7 +91,7 @@ export default function SellerProductScreen() {
     if (!existing) return;
     setName(existing.name);
     setSubtitle(existing.subtitle);
-    setCategory(existing.category);
+    setCategory(normalizeCategory(existing.category, existing.department));
     setDepartment(existing.department || 'Girls');
     setPrice(String(existing.price));
     setOriginalPrice(existing.originalPrice == null ? '' : String(existing.originalPrice));
@@ -94,6 +104,14 @@ export default function SellerProductScreen() {
     setFeatured(Boolean(existing.featured));
     setSizes(existing.sizes.join(', '));
     setColorVariants(existing.colors.map((color) => `${color.name}:${color.hex}`).join(', '));
+    const nextStock: ColorStockMap = {};
+    for (const color of existing.colors) {
+      nextStock[color.name] = {
+        ...(color.sizes?.length ? { sizesText: color.sizes.join(', ') } : {}),
+        soldOut: color.soldOutSizes || [],
+      };
+    }
+    setColorStock(nextStock);
     setDetails(existing.details.join(', '));
     setImages(existing.images.map((url) => url.startsWith(API_BASE) ? url.slice(API_BASE.length) : url));
   }, [existing?.id]);
@@ -188,12 +206,22 @@ export default function SellerProductScreen() {
       if (!Number.isInteger(days) || days < 1 || days > 30) throw new Error('Enter delivery days from 1 to 30.');
       if (!Number.isFinite(step) || step < 0 || step > 10000) throw new Error('Enter a valid price increase per size.');
       if (!baseSize || amount - sizeOptions.indexOf(baseSize) * step <= 0) throw new Error('The smallest size needs a price above ₹0.');
-      const colors = entries(colorVariants).map((entry) => {
-        const separator = entry.lastIndexOf(':');
-        const name = entry.slice(0, separator).trim();
-        const hex = entry.slice(separator + 1).trim();
-        if (!name || !/^#[0-9a-fA-F]{6}$/.test(hex)) throw new Error('Use colour entries like Sand:#C9B89D, Ink:#26272B.');
-        return { name, hex };
+      const parsedColors = parseColorEntries(colorVariants);
+      if (parsedColors.some((entry) => !entry.valid)) throw new Error('Use colour entries like Sand:#C9B89D, Ink:#26272B.');
+      const colors = parsedColors.map(({ name: colorName, hex }) => {
+        const stock = colorStock[colorName];
+        const colorSizes = [...new Set(entries(stock?.sizesText ?? sizes))];
+        if (colorSizes.length < 1 || colorSizes.length > 12 || colorSizes.some((s) => s.length > 20)) {
+          throw new Error(`Add 1 to 12 valid sizes for ${colorName}.`);
+        }
+        const soldOutSet = new Set(stock?.soldOut || []);
+        const soldOutSizes = colorSizes.filter((s) => soldOutSet.has(s));
+        return {
+          name: colorName,
+          hex,
+          sizes: colorSizes,
+          ...(soldOutSizes.length ? { soldOutSizes } : {}),
+        };
       });
       if (colors.length < 1 || colors.length > 8) throw new Error('Add 1 to 8 colours.');
       if (!id && images.length < colors.length) throw new Error('Add one photo per colour, in the same order as the colours.');
@@ -263,7 +291,76 @@ export default function SellerProductScreen() {
       {moneyField('Increase per size (₹)', sizeStep, setSizeStep, 0)}
       <Text className="text-xs text-ash -mt-3 mb-5">Size prices: {entries(sizes).map((size, index, options) => `${size} ${formatCurrency(Math.max(0, Number(price) || 0) + surchargeForSizeIndex(index, options.includes('S') ? options.indexOf('S') : 0, Number(sizeStep) || 0))}`).join('  ·  ')}</Text>
       {field('Colours · name:#HEX, comma separated', colorVariants, setColorVariants, 'Sand:#C9B89D, Ink:#26272B')}
-      <View className="flex-row gap-3 -mt-2 mb-5">{entries(colorVariants).map((entry) => { const [name, hex] = entry.split(':'); return /^#[0-9a-fA-F]{6}$/.test(hex?.trim() || '') ? <View key={entry} className="flex-row items-center gap-1"><View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: hex.trim(), borderWidth: 1, borderColor: '#E6E6E6' }} /><Text className="text-[11px] text-ash">{name.trim()}</Text></View> : null; })}</View>
+      <View className="flex-row flex-wrap gap-3 -mt-2 mb-5">{parseColorEntries(colorVariants).filter((c) => c.valid).map((c) => <View key={`${c.name}-${c.hex}`} className="flex-row items-center gap-1"><View style={{ width: 15, height: 15, borderRadius: 8, backgroundColor: c.hex, borderWidth: 1, borderColor: '#E6E6E6' }} /><Text className="text-[11px] text-ash">{c.name}</Text></View>)}</View>
+      {parseColorEntries(colorVariants).some((c) => c.valid) && (
+        <View className="mb-5">
+          <Text className="text-xs font-bold text-obsidian mb-1">Sizes & stock by colour</Text>
+          <Text className="text-[11px] text-ash mb-3">Set unique sizes for each colour and tap any size to mark it sold out.</Text>
+          {parseColorEntries(colorVariants).filter((c) => c.valid).map((c) => {
+            const stock = colorStock[c.name];
+            const colorSizes = [...new Set(entries(stock?.sizesText ?? sizes))];
+            const soldOutSet = new Set(stock?.soldOut || []);
+            const soldOutCount = colorSizes.filter((s) => soldOutSet.has(s)).length;
+            const allSoldOut = colorSizes.length > 0 && soldOutCount === colorSizes.length;
+            const updateColorSizes = (text: string) => setColorStock((prev) => ({
+              ...prev,
+              [c.name]: { sizesText: text, soldOut: prev[c.name]?.soldOut || [] },
+            }));
+            const toggleSoldOut = (sizeOption: string) => setColorStock((prev) => {
+              const current = prev[c.name]?.soldOut || [];
+              const nextSoldOut = current.includes(sizeOption)
+                ? current.filter((item) => item !== sizeOption)
+                : [...current, sizeOption];
+              return { ...prev, [c.name]: { ...prev[c.name], soldOut: nextSoldOut } };
+            });
+            return (
+              <View key={c.name} className="border border-hairline bg-surface p-3.5 mb-3">
+                <View className="flex-row items-center justify-between mb-2.5">
+                  <View className="flex-row items-center gap-2">
+                    <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: c.hex, borderWidth: 1, borderColor: '#E6E6E6' }} />
+                    <Text className="text-xs font-bold text-obsidian">{c.name}</Text>
+                  </View>
+                  <Text className={`text-[11px] font-semibold ${soldOutCount > 0 ? 'text-terracotta' : 'text-ash'}`}>
+                    {allSoldOut ? 'Sold out' : soldOutCount > 0 ? `${soldOutCount} sold out` : 'In stock'}
+                  </Text>
+                </View>
+                <View className="flex-row items-center justify-between mb-1.5">
+                  <Text className="text-[11px] text-ash">Sizes for {c.name}</Text>
+                  {stock?.sizesText !== undefined && (
+                    <AnimatedPressable onPress={() => setColorStock((prev) => ({ ...prev, [c.name]: { soldOut: prev[c.name]?.soldOut || [] } }))}>
+                      <Text className="text-[11px] text-terracotta underline">Use default</Text>
+                    </AnimatedPressable>
+                  )}
+                </View>
+                <TextInput
+                  value={stock?.sizesText ?? sizes}
+                  onChangeText={updateColorSizes}
+                  placeholder={sizes || 'S, M, L'}
+                  placeholderTextColor="#777777"
+                  className="bg-canvas border border-hairline px-3.5 py-2.5 text-xs text-obsidian mb-3"
+                />
+                <Text className="text-[11px] text-ash mb-2">Tap a size to mark sold out</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {colorSizes.map((sizeOption) => {
+                    const soldOut = soldOutSet.has(sizeOption);
+                    return (
+                      <AnimatedPressable
+                        key={sizeOption}
+                        onPress={() => toggleSoldOut(sizeOption)}
+                        accessibilityLabel={`${c.name} size ${sizeOption} ${soldOut ? 'sold out, tap to mark in stock' : 'in stock, tap to mark sold out'}`}
+                        className={`px-3 py-2 border items-center justify-center ${soldOut ? 'bg-surface-muted border-terracotta' : 'bg-canvas border-hairline'}`}
+                      >
+                        <Text className={`text-xs ${soldOut ? 'text-ash line-through' : 'text-obsidian font-medium'}`}>{sizeOption}</Text>
+                        {soldOut && <Text className="text-[9px] font-bold text-terracotta uppercase mt-0.5">Sold out</Text>}
+                      </AnimatedPressable>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })}
+        </View>
+      )}
       {field('Details · comma separated', details, setDetails, 'Cotton, Hand wash cold', true)}
       {!!error && <Text className="text-xs text-terracotta mb-4">{error}</Text>}
       <AnimatedPressable onPress={save} disabled={busy} className="bg-obsidian py-4 items-center"><Text className="text-sm font-bold text-white">{busy ? 'Working…' : id ? 'Save changes' : 'Publish product'}</Text></AnimatedPressable>

@@ -108,7 +108,7 @@ function failed(ip) {
   failedAttempts.set(ip, !entry || now - entry.start > 15 * 60000 ? { start: now, count: 1 } : { ...entry, count: entry.count + 1 });
 }
 function validProduct(input, existing) {
-  const categories = ['Outerwear', 'Hoodies', 'Knitwear', 'Trousers', 'Tees', 'Accessories'];
+  const categories = ['Western wear', 'Bottom wear', 'Kids wear', 'Inner wear', 'Womens wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   const deliveryCharge = input?.deliveryCharge ?? 30;
   const deliveryDays = input?.deliveryDays ?? 7;
@@ -128,7 +128,29 @@ function validProduct(input, existing) {
   const baseSize = input.baseSize ?? (sizes.includes('S') ? 'S' : sizes[0]);
   if (!sizes.includes(baseSize)) throw new Error('Choose a base size from the size list.');
   if (input.price - sizes.indexOf(baseSize) * sizeStep <= 0) throw new Error('The smallest size needs a price above ₹0.');
-  if (!Array.isArray(input.colors) || input.colors.length < 1 || input.colors.length > 8 || input.colors.some((v) => typeof v?.name !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(v.hex))) throw new Error('Add at least one valid colour.');
+  if (!Array.isArray(input.colors) || input.colors.length < 1 || input.colors.length > 8) throw new Error('Add at least one valid colour.');
+  const colors = input.colors.map((v) => {
+    if (typeof v?.name !== 'string' || !v.name.trim() || !/^#[0-9a-fA-F]{6}$/.test(v.hex)) throw new Error('Add at least one valid colour.');
+    let colorSizes;
+    if (v.sizes !== undefined) {
+      if (!Array.isArray(v.sizes) || v.sizes.length < 1 || v.sizes.length > 12 || v.sizes.some((s) => typeof s !== 'string' || !s.trim() || s.length > 20)) {
+        throw new Error('Add at least one valid size for each colour.');
+      }
+      colorSizes = [...new Set(v.sizes.map((s) => s.trim()))];
+    }
+    const allowedSet = new Set(colorSizes || sizes);
+    let soldOutSizes;
+    if (v.soldOutSizes !== undefined) {
+      if (!Array.isArray(v.soldOutSizes) || v.soldOutSizes.some((s) => typeof s !== 'string')) throw new Error('Choose valid sold out sizes.');
+      soldOutSizes = [...new Set(v.soldOutSizes.map((s) => s.trim()).filter((s) => allowedSet.has(s)))];
+    }
+    return {
+      name: v.name.trim().slice(0, 40),
+      hex: v.hex,
+      ...(colorSizes ? { sizes: colorSizes } : {}),
+      ...(soldOutSizes?.length ? { soldOutSizes } : {}),
+    };
+  });
   if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 8 || input.images.some((path) => typeof path !== 'string' || !(existing?.images.includes(path) || /^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) && existsSync(join(dataDir, path.slice(1)))))) throw new Error('Upload at least one product photo.');
   return {
     name: input.name.trim(), subtitle: String(input.subtitle || '').trim().slice(0, 120),
@@ -140,7 +162,7 @@ function validProduct(input, existing) {
     featured: input.featured === true,
     details: Array.isArray(input.details) ? input.details.filter((v) => typeof v === 'string').slice(0, 12).map((v) => v.trim().slice(0, 120)) : [],
     sizes,
-    colors: input.colors.map((v) => ({ name: v.name.trim().slice(0, 40), hex: v.hex })),
+    colors,
     images: input.images,
   };
 }
