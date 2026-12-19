@@ -96,7 +96,13 @@ export default function DiscoverScreen() {
 
   return (
     <View style={{ paddingTop: insets.top + 8 }} className="flex-1 bg-canvas">
-      <View className="px-5 pt-2 pb-4">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refreshFromPull()} />}
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 18 }}
+      >
+      <View className="pt-2">
         <AnimatedPressable onPress={() => setMenuOpen(true)} accessibilityLabel="Open menu and filters" className="w-11 h-11 justify-center mb-2"><EditorialIcon name="menu" size={21} /></AnimatedPressable>
         <View>
           <Text className="text-[10px] font-bold tracking-[2.5px] text-terracotta uppercase">
@@ -108,7 +114,7 @@ export default function DiscoverScreen() {
         </View>
       </View>
 
-      <View className="px-5 mb-3">
+      <View>
         <View className="flex-row items-center px-4 h-12 border border-hairline bg-surface">
           <Search size={18} color="#777777" />
           <TextInput
@@ -131,15 +137,10 @@ export default function DiscoverScreen() {
 
       </View>
 
-      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' && !query.trim() ? ' saved' : ''}</Text><Text className="text-xs text-ash">{query.trim() ? 'Search results' : selectedDepartment !== 'All' ? selectedDepartment : 'All products'}</Text></View>
-      {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mx-5 mt-3 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
+      <View style={{ marginHorizontal: -20, paddingHorizontal: 20 }} className="py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' && !query.trim() ? ' saved' : ''}</Text><Text className="text-xs text-ash">{query.trim() ? 'Search results' : selectedDepartment !== 'All' ? selectedDepartment : 'All products'}</Text></View>
+      {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
 
       {/* Results Grid */}
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={pullRefreshing} onRefresh={() => void refreshFromPull()} />}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 18 }}
-      >
         {rows.length === 0 ? (
           <Animated.View
             entering={FadeInDown.duration(350)}
