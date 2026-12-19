@@ -24,7 +24,7 @@ const done = await sql`SELECT name FROM ss_migrations WHERE name = 'local-v1'`;
 if (done.length) throw new Error('This local catalog has already been migrated. No data was changed.');
 const existingProducts = await sql`SELECT id, data FROM ss_products`;
 for (const product of source.products || []) {
-  if (existingProducts.some((row) => row.id !== product.id && row.data.name === product.name && row.data.department === product.department && row.data.category === product.category)) {
+  if (existingProducts.some((row) => row.id !== product.id && row.data.name === product.name && row.data.department === product.department && row.data.price === product.price)) {
     throw new Error('The live catalog already contains this local product under a new ID. No data was changed.');
   }
 }
@@ -56,7 +56,8 @@ const products = [];
 for (const product of source.products || []) {
   const images = [];
   for (const image of product.images || []) images.push(await migrateImage(image));
-  products.push({ ...product, images });
+  const { category: _legacyCategory, ...currentProduct } = product;
+  products.push({ ...currentProduct, images });
 }
 
 for (let index = 0; index < products.length; index++) {

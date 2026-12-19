@@ -1,14 +1,14 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 import { apiRequest } from '@/lib/api';
-import { Product, ProductCategory, ProductDepartment } from '@/types/store';
+import { Product, ProductDepartment } from '@/types/store';
 
 const TOKEN_KEY = 'ss-seller-session';
 
 export type SellerProductInput = {
   name: string;
   subtitle: string;
-  category: Exclude<ProductCategory, 'All'>;
+  tags: string[];
   department: ProductDepartment;
   price: number;
   baseSize: string;

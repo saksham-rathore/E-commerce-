@@ -51,6 +51,11 @@ if (!database.deliveryPolicyV3) {
   database.deliveryPolicyV3 = true;
   save();
 }
+if (!database.categoryRemovedV4) {
+  database.products = database.products.map(({ category, ...product }) => product);
+  database.categoryRemovedV4 = true;
+  save();
+}
 function reply(res, status, payload) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -108,13 +113,11 @@ function failed(ip) {
   failedAttempts.set(ip, !entry || now - entry.start > 15 * 60000 ? { start: now, count: 1 } : { ...entry, count: entry.count + 1 });
 }
 function validProduct(input, existing) {
-  const categories = ['Western wear', 'Jeans', 'Kids wear', 'Inner wear', 'Womens wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   const deliveryCharge = input?.deliveryCharge ?? 30;
   const deliveryDays = input?.deliveryDays ?? 7;
   const sizeStep = input?.sizeStep ?? 20;
   if (typeof input?.name !== 'string' || input.name.trim().length < 3 || input.name.length > 100) throw new Error('Product name must be 3–100 characters.');
-  if (!categories.includes(input.category)) throw new Error('Choose a valid category.');
   if (!departments.includes(input.department)) throw new Error('Choose Girls, Women, Men, Boys, or Kids.');
   if (!Number.isFinite(input.price) || input.price <= 0 || input.price > 1000000) throw new Error('Enter a valid price.');
   if (input.originalPrice != null && (!Number.isFinite(input.originalPrice) || input.originalPrice <= input.price || input.originalPrice > 1000000)) throw new Error('Actual price must be higher than the offer price.');
@@ -124,6 +127,7 @@ function validProduct(input, existing) {
   if (input.returnEligible !== undefined && typeof input.returnEligible !== 'boolean') throw new Error('Choose a valid returns option.');
   if (typeof input.description !== 'string' || input.description.trim().length < 10 || input.description.length > 2000) throw new Error('Description must be 10–2000 characters.');
   if (!Array.isArray(input.sizes) || input.sizes.length < 1 || input.sizes.length > 12 || input.sizes.some((v) => typeof v !== 'string' || !v.trim() || v.length > 20)) throw new Error('Add at least one valid size.');
+  if (input.tags !== undefined && (!Array.isArray(input.tags) || input.tags.length > 20 || input.tags.some((tag) => typeof tag !== 'string' || !tag.trim() || tag.length > 40))) throw new Error('Add up to 20 search tags, each under 40 characters.');
   const sizes = input.sizes.map((v) => v.trim());
   const baseSize = input.baseSize ?? (sizes.includes('S') ? 'S' : sizes[0]);
   if (!sizes.includes(baseSize)) throw new Error('Choose a base size from the size list.');
@@ -154,7 +158,7 @@ function validProduct(input, existing) {
   if (!Array.isArray(input.images) || input.images.length < 1 || input.images.length > 8 || input.images.some((path) => typeof path !== 'string' || !(existing?.images.includes(path) || /^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path) && existsSync(join(dataDir, path.slice(1)))))) throw new Error('Upload at least one product photo.');
   return {
     name: input.name.trim(), subtitle: String(input.subtitle || '').trim().slice(0, 120),
-    category: input.category, department: input.department, price: input.price, baseSize, sizeStep,
+    department: input.department, tags: [...new Set((input.tags || []).map((tag) => tag.trim()))], price: input.price, baseSize, sizeStep,
     originalPrice: input.originalPrice == null ? undefined : input.originalPrice,
     deliveryCharge, deliveryDays,
     returnEligible: input.returnEligible === undefined ? existing?.returnEligible !== false : input.returnEligible, description: input.description.trim(),

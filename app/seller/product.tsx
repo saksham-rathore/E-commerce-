@@ -9,16 +9,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { StoreFooter } from '@/components/StoreFooter';
-import { CATEGORIES } from '@/data/catalog';
-import { API_BASE, apiRequest, normalizeCategory, resolveImage } from '@/lib/api';
+import { API_BASE, apiRequest, resolveImage } from '@/lib/api';
 import { saveSellerProduct, sellerSession, uploadSellerImage } from '@/lib/seller';
 import { useCatalogStore } from '@/store/useCatalogStore';
-import { ProductCategory, ProductDepartment } from '@/types/store';
+import { ProductDepartment } from '@/types/store';
 import { formatCurrency } from '@/utils/format';
 import { prepareImageUpload } from '@/utils/imageUpload';
 import { surchargeForSizeIndex } from '@/utils/pricing';
 
-const categories = CATEGORIES.filter((category): category is Exclude<ProductCategory, 'All'> => category !== 'All');
 const departments: ProductDepartment[] = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
 const entries = (text: string) => text.split(',').map((part) => part.trim()).filter(Boolean);
 const suggestedSizes: Record<ProductDepartment, string> = {
@@ -48,7 +46,7 @@ export default function SellerProductScreen() {
   const existing = sellerProducts.find((product) => product.id === id);
   const [name, setName] = useState('');
   const [subtitle, setSubtitle] = useState('');
-  const [category, setCategory] = useState<Exclude<ProductCategory, 'All'>>('Western wear');
+  const [tags, setTags] = useState('');
   const [department, setDepartment] = useState<ProductDepartment>('Girls');
   const [price, setPrice] = useState('');
   const [originalPrice, setOriginalPrice] = useState('');
@@ -91,7 +89,7 @@ export default function SellerProductScreen() {
     if (!existing) return;
     setName(existing.name);
     setSubtitle(existing.subtitle);
-    setCategory(normalizeCategory(existing.category, existing.department));
+    setTags((existing.tags || []).join(', '));
     setDepartment(existing.department || 'Girls');
     setPrice(String(existing.price));
     setOriginalPrice(existing.originalPrice == null ? '' : String(existing.originalPrice));
@@ -226,7 +224,7 @@ export default function SellerProductScreen() {
       if (colors.length < 1 || colors.length > 8) throw new Error('Add 1 to 8 colours.');
       if (!id && images.length < colors.length) throw new Error('Add one photo per colour, in the same order as the colours.');
       await saveSellerProduct({
-        name: name.trim(), subtitle: subtitle.trim(), category, department, price: amount, baseSize, sizeStep: step, originalPrice: compareAmount, deliveryCharge: deliveryAmount, deliveryDays: days, returnEligible,
+        name: name.trim(), subtitle: subtitle.trim(), tags: entries(tags), department, price: amount, baseSize, sizeStep: step, originalPrice: compareAmount, deliveryCharge: deliveryAmount, deliveryDays: days, returnEligible,
         description: description.trim(), fit: fit.trim() || 'Regular fit', featured,
         details: entries(details), sizes: sizeOptions,
         colors,
@@ -271,10 +269,7 @@ export default function SellerProductScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, marginBottom: 20 }}>
         {departments.map((option) => <AnimatedPressable key={option} onPress={() => { if (!id && Object.values(suggestedSizes).includes(sizes)) setSizes(suggestedSizes[option]); setDepartment(option); }} className={`py-2 border-b-2 ${department === option ? 'border-terracotta' : 'border-transparent'}`}><Text className={`text-xs ${department === option ? 'font-bold text-obsidian' : 'text-ash'}`}>{option}</Text></AnimatedPressable>)}
       </ScrollView>
-      <Text className="text-xs font-bold text-obsidian mb-2">Category</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 18, marginBottom: 20 }}>
-        {categories.map((option) => <AnimatedPressable key={option} onPress={() => setCategory(option)} className={`py-2 border-b-2 ${category === option ? 'border-terracotta' : 'border-transparent'}`}><Text className={`text-xs ${category === option ? 'font-bold text-obsidian' : 'text-ash'}`}>{option}</Text></AnimatedPressable>)}
-      </ScrollView>
+      {field('Search tags · comma separated', tags, setTags, 'linen, summer, casual')}
       {moneyField(`Offer / selling price for ${entries(sizes).includes('S') ? 'S' : entries(sizes)[0] || 'base size'} (₹)`, price, setPrice, 1)}
       <View className="mb-5"><Text className="text-xs font-bold text-obsidian mb-2">Actual price before offer (₹) · optional</Text><TextInput value={originalPrice} onChangeText={setOriginalPrice} keyboardType="decimal-pad" placeholder="Leave blank if there is no offer" placeholderTextColor="#777777" className="bg-surface border border-hairline px-4 py-3 text-sm text-obsidian" /></View>
       {moneyField('Delivery per item (₹)', deliveryCharge, setDeliveryCharge, 0)}

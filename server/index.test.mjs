@@ -42,6 +42,7 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.deepEqual((await call('/seller/status')).data, { claimed: false });
     const starterProducts = (await call('/products')).data.products;
     assert.equal(starterProducts.length, 11);
+    assert.equal(starterProducts.every((product) => !('category' in product)), true);
     assert.deepEqual(['Girls', 'Kids', 'Men', 'Women'].every((department) => starterProducts.some((product) => product.department === department)), true);
     assert.equal((await call('/seller/products', 'POST', {})).status, 401);
     assert.equal((await call('/seller/register', 'POST', { email: 'owner@example.com', password: 'long-secret-password', setupKey: 'wrong' })).status, 403);
@@ -50,8 +51,9 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(registration.status, 201);
     const token = registration.data.token;
     const starter = starterProducts[0];
-    const starterEdit = await call(`/seller/products/${starter.id}`, 'PUT', { ...starter, category: 'Western wear', price: starter.price + 10, deliveryCharge: 25, returnEligible: false }, token);
+    const starterEdit = await call(`/seller/products/${starter.id}`, 'PUT', { ...starter, category: 'legacy category', price: starter.price + 10, deliveryCharge: 25, returnEligible: false }, token);
     assert.equal(starterEdit.status, 200, JSON.stringify(starterEdit.data));
+    assert.equal('category' in starterEdit.data.product, false);
     assert.equal(starterEdit.data.product.deliveryCharge, 25);
     assert.equal(starterEdit.data.product.returnEligible, false);
     assert.equal((await call('/seller/register', 'POST', { email: 'second@example.com', password: 'long-secret-password', setupKey })).status, 409);
@@ -62,7 +64,7 @@ test('only one seller can claim the account and only that seller can manage prod
     const upload = await call('/seller/images', 'POST', { mime: 'image/png', base64: image.toString('base64') }, token);
     assert.equal(upload.status, 201);
     const product = {
-      name: 'Cotton Day Dress', subtitle: 'An easy favourite', category: 'Top & T-shirt', department: 'Girls', price: 490, deliveryCharge: 49, returnEligible: true,
+      name: 'Cotton Day Dress', subtitle: 'An easy favourite', department: 'Girls', tags: ['summer', 'casual'], price: 490, deliveryCharge: 49, returnEligible: true,
       description: 'A soft cotton piece for warm days.', fit: 'Relaxed fit',
       details: ['Cotton'], sizes: ['S', 'M'], colors: [{ name: 'Ivory', hex: '#F2E8D9' }, { name: 'Ink', hex: '#26272B' }],
       images: [upload.data.url],
@@ -74,6 +76,8 @@ test('only one seller can claim the account and only that seller can manage prod
     assert.equal(created.data.product.sizeStep, 20);
     assert.equal(created.data.product.deliveryDays, 7);
     assert.equal(created.data.product.colors.length, 2);
+    assert.deepEqual(created.data.product.tags, ['summer', 'casual']);
+    assert.equal('category' in created.data.product, false);
     assert.equal((await call('/products')).data.products.length, 12);
     const edited = await call(`/seller/products/${created.data.product.id}`, 'PUT', { ...product, price: 550, sizeStep: 30, deliveryDays: 9, deliveryCharge: 0, returnEligible: false }, token);
     assert.equal(edited.data.product.price, 550);

@@ -1,15 +1,3 @@
-export type ProductCategory =
-  | 'All'
-  | 'Western wear'
-  | 'Jeans'
-  | 'Kids wear'
-  | 'Inner wear'
-  | 'Womens wear'
-  | 'Mens wear'
-  | 'Co-ord set'
-  | 'Trouser set'
-  | 'Top & T-shirt';
-
 export type ProductDepartment = 'Girls' | 'Women' | 'Men' | 'Boys' | 'Kids';
 
 export interface ProductColor {
@@ -23,7 +11,7 @@ export interface Product {
   id: string;
   name: string;
   subtitle: string;
-  category: Exclude<ProductCategory, 'All'>;
+  tags?: string[];
   department?: ProductDepartment;
   price: number;
   baseSize?: string;
@@ -50,7 +38,6 @@ export interface EditorialCollection {
   title: string;
   subtitle: string;
   cta: string;
-  category: ProductCategory;
   image: string | number;
   accentColor: string;
 }

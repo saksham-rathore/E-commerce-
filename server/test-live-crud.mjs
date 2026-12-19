@@ -44,7 +44,7 @@ let deleted = false;
 try {
   const draft = {
     name: 'Temporary Live Test Piece', subtitle: 'Live catalog check',
-    category: 'Top & T-shirt', department: 'Girls', price: 200, originalPrice: 250,
+    department: 'Girls', tags: ['temporary'], price: 200, originalPrice: 250,
     description: 'Temporary product used to verify seller and buyer catalog updates.',
     sizes: ['S', 'M'], baseSize: 'S', sizeStep: 20,
     colors: [{ name: 'Black', hex: '#111111' }], images: [image.url],

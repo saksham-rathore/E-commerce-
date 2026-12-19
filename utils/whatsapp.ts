@@ -37,7 +37,7 @@ export function productWhatsAppMessage(
     '*New Order Enquiry — SS Clothing*',
     '',
     `• Product: ${product.name}`,
-    `• Category: ${product.department || 'Girls'} · ${product.category}`,
+    `• Shop for: ${product.department || 'Girls'}`,
     `• Colour: ${color.name}`,
     `• Size: ${size}`,
     `• Fit: ${product.fit}`,

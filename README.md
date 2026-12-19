@@ -13,7 +13,7 @@ npm run api
 npm start
 ```
 
-To view the Android-sized storefront on the laptop, run `npm run web -- --port 8083` in another terminal and open `http://localhost:8083`. Keep the API terminal open for seller products.
+To view the Android-sized storefront on the laptop, run `npm run web -- --port 8083` and open `http://localhost:8083`. This command starts the seller product API if it is not already running.
 
 For a mobile browser on the same Wi-Fi, open `http://YOUR_COMPUTER_IP:8083`. The site connects to the local API at `http://YOUR_COMPUTER_IP:4000`, so keep both servers running. On Vercel, the web app connects to its own HTTPS `/api` function.
 

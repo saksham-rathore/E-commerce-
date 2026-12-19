@@ -106,7 +106,7 @@ export function ProductCard({
 
         <View className={minimal ? 'pt-3' : 'pt-2.5'}>
           {!minimal && <View className="flex-row items-center justify-between mb-1">
-            <Text className="text-[10px] text-ash" numberOfLines={1}>{product.department || 'Girls'} / {product.category}</Text>
+            <Text className="text-[10px] text-ash" numberOfLines={1}>{product.department || 'Girls'}</Text>
             <View className="flex-row items-center gap-1">
               {product.colors.slice(0, 3).map((color) => (
                 <View

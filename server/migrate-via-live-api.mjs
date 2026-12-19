@@ -28,7 +28,7 @@ const catalog = (await call('/products')).products;
 let imported = 0;
 for (const product of source.products || []) {
   if (catalog.some((live) => live.id === product.id ||
-    (live.name === product.name && live.department === product.department && live.category === product.category && live.price === product.price))) continue;
+    (live.name === product.name && live.department === product.department && live.price === product.price))) continue;
 
   const images = [];
   for (const image of product.images || []) {
@@ -40,7 +40,8 @@ for (const product of source.products || []) {
     const uploaded = await call('/seller/images', 'POST', { mime, base64: bytes.toString('base64') }, login.token);
     images.push(uploaded.url);
   }
-  const created = await call('/seller/products', 'POST', { ...product, images }, login.token);
+  const { category: _legacyCategory, ...currentProduct } = product;
+  const created = await call('/seller/products', 'POST', { ...currentProduct, images }, login.token);
   catalog.push(created.product);
   imported++;
   console.log(`Imported ${product.name} to live catalog.`);
@@ -49,7 +50,7 @@ for (const product of source.products || []) {
 const buyer = (await call('/products')).products;
 for (const product of source.products || []) {
   if (!buyer.some((live) => live.id === product.id ||
-    (live.name === product.name && live.department === product.department && live.category === product.category && live.price === product.price))) {
+    (live.name === product.name && live.department === product.department && live.price === product.price))) {
     throw new Error(`Buyer catalog is missing ${product.name}.`);
   }
 }

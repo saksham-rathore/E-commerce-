@@ -1,7 +1,6 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
-import { CATEGORIES } from '@/data/catalog';
-import { Product, ProductCategory } from '@/types/store';
+import { Product } from '@/types/store';
 import { resolveApiBase } from '@/utils/apiBase';
 
 const metroHost = Constants.expoConfig?.hostUri || Constants.expoGoConfig?.debuggerHost;
@@ -44,29 +43,10 @@ export async function apiRequest<T>(path: string, options: { method?: string; to
   }
 }
 
-const validCategories = new Set<string>(CATEGORIES.filter((item) => item !== 'All'));
-const legacyCategoryMap: Record<string, Exclude<ProductCategory, 'All'>> = {
-  Outerwear: 'Western wear',
-  Hoodies: 'Western wear',
-  Knitwear: 'Womens wear',
-  Trousers: 'Jeans',
-  'Bottom wear': 'Jeans',
-  jeans: 'Jeans',
-  Tees: 'Top & T-shirt',
-  Accessories: 'Western wear',
-};
-
-export function normalizeCategory(category: string, department?: string): Exclude<ProductCategory, 'All'> {
-  if (validCategories.has(category)) return category as Exclude<ProductCategory, 'All'>;
-  if (department === 'Kids' && category === 'Knitwear') return 'Kids wear';
-  if (department === 'Men' && category === 'Tees') return 'Mens wear';
-  return legacyCategoryMap[category] ?? 'Western wear';
-}
-
 export function hydrateProduct(product: Product): Product {
+  const { category: _legacyCategory, ...currentProduct } = product as Product & { category?: string };
   return {
-    ...product,
-    category: normalizeCategory(product.category, product.department),
+    ...currentProduct,
     images: product.images.map(resolveImage),
   };
 }

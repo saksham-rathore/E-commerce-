@@ -105,13 +105,11 @@ async function failed(request) {
 }
 
 async function validProduct(input, existing) {
-  const categories = ['Womens wear', 'Western wear', 'Jeans', 'Kids wear', 'Inner wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   const deliveryCharge = input?.deliveryCharge ?? 30;
   const deliveryDays = input?.deliveryDays ?? 7;
   const sizeStep = input?.sizeStep ?? 20;
   if (typeof input?.name !== 'string' || input.name.trim().length < 3 || input.name.length > 100) throw httpError(400, 'Product name must be 3–100 characters.');
-  if (!categories.includes(input.category)) throw httpError(400, 'Choose a valid category.');
   if (!departments.includes(input.department)) throw httpError(400, 'Choose Girls, Women, Men, Boys, or Kids.');
   if (!Number.isFinite(input.price) || input.price <= 0 || input.price > 1000000) throw httpError(400, 'Enter a valid price.');
   if (input.originalPrice != null && (!Number.isFinite(input.originalPrice) || input.originalPrice <= input.price || input.originalPrice > 1000000)) throw httpError(400, 'Actual price must be higher than the offer price.');
@@ -121,6 +119,7 @@ async function validProduct(input, existing) {
   if (input.returnEligible !== undefined && typeof input.returnEligible !== 'boolean') throw httpError(400, 'Choose a valid returns option.');
   if (typeof input.description !== 'string' || input.description.trim().length < 10 || input.description.length > 2000) throw httpError(400, 'Description must be 10–2000 characters.');
   if (!Array.isArray(input.sizes) || input.sizes.length < 1 || input.sizes.length > 12 || input.sizes.some((v) => typeof v !== 'string' || !v.trim() || v.length > 20)) throw httpError(400, 'Add at least one valid size.');
+  if (input.tags !== undefined && (!Array.isArray(input.tags) || input.tags.length > 20 || input.tags.some((tag) => typeof tag !== 'string' || !tag.trim() || tag.length > 40))) throw httpError(400, 'Add up to 20 search tags, each under 40 characters.');
   const sizes = input.sizes.map((v) => v.trim());
   const baseSize = input.baseSize ?? (sizes.includes('S') ? 'S' : sizes[0]);
   if (!sizes.includes(baseSize)) throw httpError(400, 'Choose a base size from the size list.');
@@ -157,7 +156,7 @@ async function validProduct(input, existing) {
   }
   return {
     name: input.name.trim(), subtitle: String(input.subtitle || '').trim().slice(0, 120),
-    category: input.category, department: input.department, price: input.price, baseSize, sizeStep,
+    department: input.department, tags: [...new Set((input.tags || []).map((tag) => tag.trim()))], price: input.price, baseSize, sizeStep,
     originalPrice: input.originalPrice == null ? undefined : input.originalPrice,
     deliveryCharge, deliveryDays,
     returnEligible: input.returnEligible === undefined ? existing?.returnEligible !== false : input.returnEligible,
@@ -194,6 +193,7 @@ async function handle(request) {
   const sql = database();
   if (request.method === 'GET' && path === '/health') return json(200, { ok: true });
   if (request.method === 'GET' && path === '/products') {
+    await sql`UPDATE ss_products SET data = data - 'category' WHERE data ? 'category'`;
     const rows = await sql`SELECT data FROM ss_products ORDER BY sort_order ASC`;
     return json(200, { products: rows.map((row) => row.data) });
   }
@@ -265,7 +265,8 @@ async function handle(request) {
       }
       const rows = await sql`SELECT data FROM ss_products WHERE id = ${id}`;
       if (!rows.length) return json(404, { error: 'Product not found.' });
-      const product = { ...rows[0].data, ...await validProduct(await inputJson(request), rows[0].data) };
+      const { category: _legacyCategory, ...currentProduct } = rows[0].data;
+      const product = { ...currentProduct, ...await validProduct(await inputJson(request), rows[0].data) };
       await sql`UPDATE ss_products SET data = ${JSON.stringify(product)}::jsonb WHERE id = ${id}`;
       return json(200, { product });
     }

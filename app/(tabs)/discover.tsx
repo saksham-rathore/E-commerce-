@@ -12,24 +12,20 @@ import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
 import { StoreSidebar } from '@/components/StoreSidebar';
 import { StoreFooter } from '@/components/StoreFooter';
-import { CATEGORIES } from '@/data/catalog';
 import { useCatalogStore } from '@/store/useCatalogStore';
 import { useStore } from '@/store/useStore';
-import { Product, ProductCategory } from '@/types/store';
+import { Product } from '@/types/store';
+import { matchesProductSearch, productSearchRank, searchTerms } from '@/utils/productSearch';
 
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'rating';
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { category, department } = useLocalSearchParams<{ category?: ProductCategory; department?: DepartmentFilter }>();
+  const { department } = useLocalSearchParams<{ department?: DepartmentFilter }>();
 
   const [query, setQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<ProductCategory>(category && CATEGORIES.includes(category) ? category : 'All');
   const [selectedDepartment, setSelectedDepartment] = useState<DepartmentFilter>(department || 'All');
-  React.useEffect(() => {
-    if (category && CATEGORIES.includes(category)) setSelectedCategory(category);
-  }, [category]);
   React.useEffect(() => {
     if (department) setSelectedDepartment(department);
   }, [department]);
@@ -63,7 +59,7 @@ export default function DiscoverScreen() {
   };
 
   const results = useMemo(() => {
-    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const terms = searchTerms(query);
     const base =
       viewTab === 'saved' && terms.length === 0
         ? products.filter((p) => wishlist.includes(p.id))
@@ -71,26 +67,15 @@ export default function DiscoverScreen() {
 
     const filtered = base.filter((p) => {
       if (terms.length > 0) {
-        const searchable = [p.name, p.subtitle, p.category].join(' ').toLowerCase();
-        return terms.every((term) => searchable.includes(term));
+        return matchesProductSearch(p, terms);
       }
-      const catMatch =
-        selectedCategory === 'All' || p.category === selectedCategory;
-      if (!catMatch) return false;
       if (selectedDepartment !== 'All' && (p.department || 'Girls') !== selectedDepartment) return false;
       return true;
     });
 
     return [...filtered].sort((a, b) => {
       if (terms.length > 0) {
-        const rank = (p: Product) => {
-          const name = p.name.toLowerCase();
-          if (name.startsWith(terms[0])) return 0;
-          if (terms.every((term) => name.includes(term))) return 1;
-          if (terms.every((term) => p.category.toLowerCase().includes(term))) return 2;
-          return 3;
-        };
-        const difference = rank(a) - rank(b);
+        const difference = productSearchRank(a, terms) - productSearchRank(b, terms);
         if (difference) return difference;
       }
       if (sortBy === 'price-asc') return a.price - b.price;
@@ -98,7 +83,7 @@ export default function DiscoverScreen() {
       if (sortBy === 'rating') return b.rating - a.rating;
       return Number(Boolean(b.featured)) - Number(Boolean(a.featured));
     });
-  }, [viewTab, wishlist, selectedCategory, selectedDepartment, query, sortBy, products]);
+  }, [viewTab, wishlist, selectedDepartment, query, sortBy, products]);
 
   const rows = useMemo(() => {
     const pairs: Product[][] = [];
@@ -129,7 +114,7 @@ export default function DiscoverScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search clothing"
+            placeholder="Search names, descriptions, tags"
             placeholderTextColor="#777777"
             className="flex-1 ml-2 px-2 py-2.5 text-[14px] text-obsidian"
           />
@@ -146,7 +131,7 @@ export default function DiscoverScreen() {
 
       </View>
 
-      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' && !query.trim() ? ' saved' : ''}</Text><Text className="text-xs text-ash">{query.trim() ? 'Search results' : selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
+      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' && !query.trim() ? ' saved' : ''}</Text><Text className="text-xs text-ash">{query.trim() ? 'Search results' : selectedDepartment !== 'All' ? selectedDepartment : 'All products'}</Text></View>
       {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mx-5 mt-3 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
 
       {/* Results Grid */}
@@ -181,7 +166,6 @@ export default function DiscoverScreen() {
               haptic
               onPress={() => {
                 setQuery('');
-                setSelectedCategory('All');
                 setSelectedDepartment('All');
                 setViewTab('catalog');
               }}
