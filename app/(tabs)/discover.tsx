@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
+import { CategoryPills } from '@/components/CategoryPills';
 import type { DepartmentFilter } from '@/components/DepartmentTabs';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
@@ -40,6 +41,13 @@ export default function DiscoverScreen() {
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const products = useCatalogStore((s) => s.products);
+  const visibleCategories = useMemo<ProductCategory[]>(() => {
+    const inDepartment = products.filter((product) => selectedDepartment === 'All' || (product.department || 'Girls') === selectedDepartment);
+    return ['All', ...CATEGORIES.filter((item) => item !== 'All' && inDepartment.some((product) => product.category === item))];
+  }, [products, selectedDepartment]);
+  React.useEffect(() => {
+    if (products.length > 0 && !visibleCategories.includes(selectedCategory)) setSelectedCategory('All');
+  }, [products.length, visibleCategories, selectedCategory]);
   const catalogError = useCatalogStore((s) => s.error);
   const refreshCatalog = useCatalogStore((s) => s.refresh);
   const [pullRefreshing, setPullRefreshing] = useState(false);
@@ -137,6 +145,7 @@ export default function DiscoverScreen() {
 
       </View>
 
+      <CategoryPills categories={visibleCategories} selected={selectedCategory} onSelect={setSelectedCategory} />
       <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
       {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mx-5 mt-3 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
 

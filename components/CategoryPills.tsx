@@ -16,8 +16,8 @@ export function CategoryPills({ categories, selected, onSelect }: CategoryPillsP
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 20, gap: 22 }}
-      className="py-1"
+      contentContainerStyle={{ paddingHorizontal: 20, gap: 22, alignItems: 'center' }}
+      style={{ flexGrow: 0, height: 48 }}
     >
       {categories.map((category) => {
         const isSelected = category === selected;

@@ -7,7 +7,7 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/components/AppText';
 import Animated, {
   FadeIn,
@@ -28,13 +28,11 @@ import {
 } from '@/store/useStore';
 import { formatCurrencyExact } from '@/utils/format';
 import { triggerErrorHaptic, triggerSuccessHaptic } from '@/utils/haptics';
-import { bagWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function BagScreen() {
   const insets = useSafeAreaInsets();
   const { height: viewportHeight } = useWindowDimensions();
   const router = useRouter();
-  const [openingOrder, setOpeningOrder] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(130);
 
@@ -66,18 +64,6 @@ export default function BagScreen() {
       setPromoInput('');
     } else {
       triggerErrorHaptic();
-    }
-  };
-
-  const handleOrder = async () => {
-    if (openingOrder || bag.length === 0) return;
-    setOpeningOrder(true);
-    try {
-      await Linking.openURL(bagWhatsAppUrl(bag, totals.subtotal, totals.shippingFee, totals.total));
-    } catch {
-      Alert.alert('WhatsApp unavailable', 'Install WhatsApp or open this store on a device with WhatsApp.');
-    } finally {
-      setTimeout(() => setOpeningOrder(false), 900);
     }
   };
 
@@ -166,7 +152,7 @@ export default function BagScreen() {
                 <Truck size={16} color="#1A1A1A" strokeWidth={1.5} />
                 <Text className="text-xs text-obsidian">Delivery within {totals.deliveryDays} days</Text>
               </View>
-              <Text className="text-[11px] text-ash mt-1.5">Delivery is calculated for each item in your bag.</Text>
+              <Text className="text-[11px] text-ash mt-1.5">Buy 2 or more items for free delivery at checkout.</Text>
             </Animated.View>
 
             {/* Bag Items */}
@@ -283,21 +269,21 @@ export default function BagScreen() {
               <View className="h-[1px] bg-hairline my-1" />
 
               <View className="flex-row justify-between items-center">
-                <Text className="text-sm font-extrabold text-obsidian">Total</Text>
+                <Text className="text-sm font-extrabold text-obsidian">Before checkout offers</Text>
                 <Text className="text-lg font-black text-obsidian">
                   {formatCurrencyExact(totals.total)}
                 </Text>
               </View>
+              <Text className="text-[11px] text-ash">Free delivery for 2+ items applies at checkout. Choose online payment there for 10% off.</Text>
             </View>
             <AnimatedPressable
               haptic
-              onPress={handleOrder}
-              disabled={openingOrder}
+              onPress={() => router.push('/checkout')}
               className="h-14 mt-2 bg-obsidian flex-row items-center justify-center gap-2"
             >
               <EditorialIcon name="whatsapp" size={17} />
               <Text className="text-xs font-extrabold tracking-widest text-white uppercase">
-                Order on WhatsApp
+                Continue to checkout
               </Text>
               <ArrowRight size={15} color="#FFFFFF" />
             </AnimatedPressable>

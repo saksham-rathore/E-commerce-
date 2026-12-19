@@ -20,3 +20,26 @@ test('delivery is still charged above the old threshold, unless a shipping promo
   assert.equal(calculateBagTotals([item(400)], { type: 'shipping', value: 0 }).shippingFee, 0);
   assert.equal(calculateBagTotals([], null).shippingFee, 0);
 });
+
+test('checkout gives free delivery for two units and takes 10% off the resulting total', () => {
+  const totals = calculateBagTotals([item(200, 2)], null, true, true);
+  assert.equal(totals.itemCount, 2);
+  assert.equal(totals.shippingFee, 0);
+  assert.equal(totals.checkoutDiscount, 40);
+  assert.equal(totals.total, 360);
+});
+
+test('checkout discount follows promo and delivery for a single item', () => {
+  const totals = calculateBagTotals([item(200)], { type: 'fixed', value: 20 }, true, true);
+  assert.equal(totals.discount, 20);
+  assert.equal(totals.shippingFee, 30);
+  assert.equal(totals.checkoutDiscount, 21);
+  assert.equal(totals.total, 189);
+});
+
+test('regular checkout keeps free delivery but does not apply the online payment discount', () => {
+  const totals = calculateBagTotals([item(200, 2)], null, true);
+  assert.equal(totals.shippingFee, 0);
+  assert.equal(totals.checkoutDiscount, 0);
+  assert.equal(totals.total, 400);
+});

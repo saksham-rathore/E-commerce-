@@ -1,4 +1,4 @@
-import { BagItem, Product, ProductColor } from '@/types/store';
+import { BagItem, Product, ProductColor, ShippingAddress } from '@/types/store';
 import { formatCurrency, formatCurrencyExact } from '@/utils/format';
 import { STANDARD_DELIVERY_DAYS, STANDARD_SHIPPING_FEE } from '@/utils/bagTotals';
 import { originalPriceForSize, priceForSize } from '@/utils/pricing';
@@ -63,7 +63,8 @@ export function bagWhatsAppMessage(
   subtotal: number,
   shipping: number,
   total: number,
-  origin = currentOrigin()
+  origin = currentOrigin(),
+  checkout?: { address: ShippingAddress; promoDiscount: number; checkoutDiscount: number; payOnline: boolean }
 ) {
   const lines = items.flatMap((item, index) => {
     const photo = absoluteMediaUrl(item.image, origin);
@@ -82,7 +83,7 @@ export function bagWhatsAppMessage(
   });
   const deliveryDays = items.reduce((longest, item) => Math.max(longest, item.deliveryDays ?? STANDARD_DELIVERY_DAYS), 0);
   const totalItems = items.reduce((count, item) => count + item.quantity, 0);
-  const discount = Math.max(0, subtotal + shipping - total);
+  const discount = checkout ? checkout.promoDiscount : Math.max(0, subtotal + shipping - total);
 
   return [
     '*New Bag Order — SS Clothing*',
@@ -94,12 +95,24 @@ export function bagWhatsAppMessage(
     `• Subtotal: ${formatCurrencyExact(subtotal)}`,
     ...(discount > 0 ? [`• Discount: -${formatCurrencyExact(discount)}`] : []),
     `• Delivery: ${shipping === 0 ? 'Free' : formatCurrencyExact(shipping)} (within ${deliveryDays} days)`,
+    ...(checkout?.checkoutDiscount ? [`• Checkout offer (10%): -${formatCurrencyExact(checkout.checkoutDiscount)}`] : []),
     `• Estimated Total: ${formatCurrencyExact(total)}`,
+    ...(checkout ? [`• Payment preference: ${checkout.payOnline ? 'I want to pay online. Please send payment details. (10% offer applied)' : 'Please confirm payment options with me.'}`] : []),
+    ...(checkout ? [
+      '',
+      '*Delivery Address*',
+      `• Name: ${checkout.address.fullName}`,
+      `• Phone: ${checkout.address.phone}`,
+      `• Address: ${checkout.address.street}`,
+      `• City: ${checkout.address.city}`,
+      `• State: ${checkout.address.state}`,
+      `• PIN code: ${checkout.address.postalCode}`,
+    ] : []),
     '',
     'Please confirm availability and payment details.',
   ].join('\n');
 }
 
-export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: number, total: number) {
-  return chatLink(bagWhatsAppMessage(items, subtotal, shipping, total));
+export function bagWhatsAppUrl(items: BagItem[], subtotal: number, shipping: number, total: number, checkout?: { address: ShippingAddress; promoDiscount: number; checkoutDiscount: number; payOnline: boolean }) {
+  return chatLink(bagWhatsAppMessage(items, subtotal, shipping, total, currentOrigin(), checkout));
 }

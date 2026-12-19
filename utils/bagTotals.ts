@@ -6,7 +6,9 @@ export const TAX_RATE = 0;
 
 export function calculateBagTotals(
   bag: BagItem[],
-  appliedPromo: PromoCode | null
+  appliedPromo: PromoCode | null,
+  checkoutOffers = false,
+  payOnline = false
 ) {
   const itemCount = bag.reduce((sum, item) => sum + item.quantity, 0);
   const subtotal = bag.reduce((sum, item) => sum + item.price * item.quantity, 0);
@@ -22,18 +24,21 @@ export function calculateBagTotals(
     }
   }
 
-  const shippingFee = subtotal === 0 || appliedPromo?.type === 'shipping'
+  const shippingFee = subtotal === 0 || appliedPromo?.type === 'shipping' || (checkoutOffers && itemCount >= 2)
     ? 0
     : bag.reduce((sum, item) => sum + (item.deliveryCharge ?? STANDARD_SHIPPING_FEE) * item.quantity, 0);
   const deliveryDays = bag.reduce((longest, item) => Math.max(longest, item.deliveryDays ?? STANDARD_DELIVERY_DAYS), 0);
 
   const taxable = Math.max(0, subtotal - discount);
   const tax = Math.round(taxable * TAX_RATE * 100) / 100;
-  const total = Math.max(0, Math.round((taxable + shippingFee + tax) * 100) / 100);
+  const beforeCheckoutOffer = taxable + shippingFee + tax;
+  const checkoutDiscount = checkoutOffers && payOnline ? Math.round(beforeCheckoutOffer * 0.1 * 100) / 100 : 0;
+  const total = Math.max(0, Math.round((beforeCheckoutOffer - checkoutDiscount) * 100) / 100);
   return {
     itemCount,
     subtotal,
     discount,
+    checkoutDiscount,
     shippingFee,
     deliveryDays,
     tax,

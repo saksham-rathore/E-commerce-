@@ -52,11 +52,11 @@ Vercel Functions have a default 4.5 MB request limit. Seller studio compresses s
 - First-visit, three-screen onboarding and an editorial mobile storefront with collection photography, clear hierarchy, and understated motion.
 - Shop by Girls, Women, Men, Boys, or Kids. Starter products now cover Girls, Women, Men, and Kids. Prices and delivery charges are displayed in Indian rupees.
 - Search, category filtering, sorting, saved pieces, product galleries, size and colour selection.
-- Bag with quantity controls, swipe removal, delivery choices, promo codes (`SS15`, `FIRSTEDIT`, `FREESHIP`), and a WhatsApp order button.
+- Bag with quantity controls, swipe removal, promo codes (`SS15`, `FIRSTEDIT`, `FREESHIP`), and a checkout button.
 - The seller sets each product's description and delivery charge. Product pages show the 3-day return window. Buy now opens a prefilled WhatsApp message to +91 79993 31647 with the selected product, size, colour, price, delivery charge, and total. The buyer taps Send in WhatsApp.
 - The first listed size uses the seller's base price. The next size adds ₹10, and each following size adds ₹20. Buyers see the exact price for every size before adding it to the bag or opening WhatsApp.
 - Product sharing opens Android's share sheet. Catalog cards lead to size and colour selection before an item is added.
-- The order review screen shows the selected items and estimated total, then opens a prefilled WhatsApp message. Payment and order confirmation happen directly with the seller. The app does not collect card details or claim an order was paid.
+- Checkout collects and saves a delivery address and makes delivery free for two or more items. Choosing online payment takes 10% off the amount after any promo and delivery charge. Either checkout button opens a prefilled WhatsApp message with the address, payment preference, offers, items, and estimated total. Payment and order confirmation happen directly with the seller. The app does not collect card details or claim an order was paid.
 - Local bag and saved pieces persist with AsyncStorage.
 - One seller account is enforced by the API. Passwords are hashed on the server, seller actions require a signed session, and the app keeps that session in SecureStore. Production account records and products are stored in Neon and product photos in Vercel Blob. Local development files remain under ignored `server/private/`.
 - Seller studio supports photo upload, product creation, editing and removal, featured placement, prices, delivery charges, returns, department sizes, and up to eight colour variants. WhatsApp conversations are handled by the seller; the app does not automatically record or fulfil those orders.
