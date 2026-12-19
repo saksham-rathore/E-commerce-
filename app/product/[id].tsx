@@ -1,13 +1,12 @@
 import { StoreImage as Image, prefetchImages } from '@/components/StoreImage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ArrowLeft, ChevronDown, ChevronRight, Heart, Share2, X } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronRight, Heart, Share2, X } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
+import { Alert, NativeScrollEvent, NativeSyntheticEvent, Pressable, ScrollView, Share, useWindowDimensions, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
-import { EditorialIcon } from '@/components/EditorialIcon';
 import { StoreFooter } from '@/components/StoreFooter';
 import { Text } from '@/components/AppText';
 import { PRODUCTS } from '@/data/catalog';
@@ -17,7 +16,6 @@ import { useToastStore } from '@/store/useToastStore';
 import { formatCurrency } from '@/utils/format';
 import { baseSizeForProduct, originalPriceForSize, priceForSize } from '@/utils/pricing';
 import { colorForImageIndex, firstAvailableColorName, firstAvailableSizeForColor, imageForColor, imageIndexForColor, isColorSoldOut, isSizeSoldOut, sizesForColor } from '@/utils/productVariants';
-import { productWhatsAppUrl } from '@/utils/whatsapp';
 
 export default function ProductDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +39,6 @@ export default function ProductDetailScreen() {
   const [descriptionOpen, setDescriptionOpen] = useState(false);
   const [deliveryOpen, setDeliveryOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const [buying, setBuying] = useState(false);
   useEffect(() => {
     if (!found) return;
     const initialColor = firstAvailableColorName(found);
@@ -87,12 +84,10 @@ export default function ProductDetailScreen() {
     setImageIndex(nextImage);
     galleryRef.current?.scrollTo({ x: nextImage * galleryWidth, animated: true });
   };
-  const buy = async () => {
-    if (buying || selectedSoldOut) return;
-    setBuying(true);
-    try { await Linking.openURL(productWhatsAppUrl(product, activeSize, selectedColor)); }
-    catch { Alert.alert('WhatsApp unavailable', 'Open this store on a device with WhatsApp and try again.'); }
-    finally { setTimeout(() => setBuying(false), 900); }
+  const buy = () => {
+    if (selectedSoldOut) return;
+    addToBag(product, activeSize, selectedColor);
+    router.push('/checkout');
   };
   const add = () => {
     if (selectedSoldOut) return;
@@ -139,9 +134,9 @@ export default function ProductDetailScreen() {
         <View className="mt-6 border-t border-hairline pt-5"><View className="flex-row justify-between items-center mb-3"><Text className="text-xs font-medium text-obsidian">Sizes · {selectedColor.name}</Text><AnimatedPressable onPress={() => setSizeGuideOpen(true)}><Text className="text-xs text-ash underline">Size guide</Text></AnimatedPressable></View>
           <View className="flex-row flex-wrap gap-2">{colorSizes.map((option) => { const soldOut = isSizeSoldOut(product, selectedColor.name, option); const active = option === activeSize && !soldOut; return <AnimatedPressable key={option} disabled={soldOut} onPress={() => setSize(option)} accessibilityLabel={`Select size ${option}${soldOut ? ', sold out' : ''}`} className={`min-w-[54px] h-11 px-3 items-center justify-center border ${soldOut ? 'border-hairline bg-[#F5F5F5] opacity-65' : active ? 'border-obsidian' : 'border-hairline bg-[#F8F8F8]'}`}><Text className={`text-xs ${soldOut ? 'text-ash line-through' : 'text-obsidian'}`}>{option}</Text>{soldOut && <Text className="text-[8px] font-bold text-terracotta uppercase">Sold out</Text>}</AnimatedPressable>; })}</View>
         </View>
-        <AnimatedPressable onPress={buy} disabled={buying || selectedSoldOut} className={`h-14 rounded-full flex-row items-center justify-center gap-3 mt-9 ${selectedSoldOut ? 'bg-ash opacity-60' : 'bg-obsidian'}`}><EditorialIcon name="whatsapp" size={18} /><Text className="text-sm font-medium text-white">{selectedSoldOut ? 'Sold out' : buying ? 'Opening WhatsApp…' : 'Contact seller on WhatsApp'}</Text></AnimatedPressable>
+        <AnimatedPressable onPress={buy} disabled={selectedSoldOut} className={`h-14 rounded-full flex-row items-center justify-center gap-3 mt-9 ${selectedSoldOut ? 'bg-ash opacity-60' : 'bg-obsidian'}`}><Text className="text-sm font-medium text-white">{selectedSoldOut ? 'Sold out' : 'Checkout'}</Text>{!selectedSoldOut && <ArrowRight size={18} color="#FFFFFF" />}</AnimatedPressable>
         <AnimatedPressable onPress={add} disabled={selectedSoldOut} className={`h-12 items-center justify-center mt-2 border-b border-hairline ${selectedSoldOut ? 'opacity-45' : ''}`}><Text className="text-xs text-obsidian underline">{selectedSoldOut ? 'Unavailable in this size' : 'Add to bag'}</Text></AnimatedPressable>
-        <Text className="text-xs text-ash leading-5 mt-4">Our seller can help with sizing, availability, delivery and payment. Your selection is included in the message.</Text>
+        <Text className="text-xs text-ash leading-5 mt-4">Choose online payment at checkout to send your order to the seller on WhatsApp.</Text>
         <Animated.View layout={LinearTransition.duration(220)} className="mt-10">
           <Text className="text-sm text-charcoal leading-6" numberOfLines={descriptionOpen ? undefined : 3}>{product.description}</Text>
           <AnimatedPressable onPress={() => setDescriptionOpen((open) => !open)} className="self-start border-b border-obsidian pb-1 mt-3"><Text className="text-xs text-obsidian">{descriptionOpen ? 'Read Less' : 'Read More'}</Text></AnimatedPressable>
