@@ -1,7 +1,7 @@
 export type ProductCategory =
   | 'All'
   | 'Western wear'
-  | 'Bottom wear'
+  | 'Jeans'
   | 'Kids wear'
   | 'Inner wear'
   | 'Womens wear'

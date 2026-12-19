@@ -108,7 +108,7 @@ function failed(ip) {
   failedAttempts.set(ip, !entry || now - entry.start > 15 * 60000 ? { start: now, count: 1 } : { ...entry, count: entry.count + 1 });
 }
 function validProduct(input, existing) {
-  const categories = ['Western wear', 'Bottom wear', 'Kids wear', 'Inner wear', 'Womens wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
+  const categories = ['Western wear', 'Jeans', 'Kids wear', 'Inner wear', 'Womens wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   const deliveryCharge = input?.deliveryCharge ?? 30;
   const deliveryDays = input?.deliveryDays ?? 7;

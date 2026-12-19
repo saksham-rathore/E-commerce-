@@ -105,7 +105,7 @@ async function failed(request) {
 }
 
 async function validProduct(input, existing) {
-  const categories = ['Womens wear', 'Western wear', 'Bottom wear', 'Kids wear', 'Inner wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
+  const categories = ['Womens wear', 'Western wear', 'Jeans', 'Kids wear', 'Inner wear', 'Mens wear', 'Co-ord set', 'Trouser set', 'Top & T-shirt'];
   const departments = ['Girls', 'Women', 'Men', 'Boys', 'Kids'];
   const deliveryCharge = input?.deliveryCharge ?? 30;
   const deliveryDays = input?.deliveryDays ?? 7;

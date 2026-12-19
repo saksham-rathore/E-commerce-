@@ -7,7 +7,6 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AnimatedPressable } from '@/components/AnimatedPressable';
-import { CategoryPills } from '@/components/CategoryPills';
 import type { DepartmentFilter } from '@/components/DepartmentTabs';
 import { EditorialIcon } from '@/components/EditorialIcon';
 import { ProductCard } from '@/components/ProductCard';
@@ -41,13 +40,6 @@ export default function DiscoverScreen() {
   const wishlist = useStore((s) => s.wishlist);
   const toggleWishlist = useStore((s) => s.toggleWishlist);
   const products = useCatalogStore((s) => s.products);
-  const visibleCategories = useMemo<ProductCategory[]>(() => {
-    const inDepartment = products.filter((product) => selectedDepartment === 'All' || (product.department || 'Girls') === selectedDepartment);
-    return ['All', ...CATEGORIES.filter((item) => item !== 'All' && inDepartment.some((product) => product.category === item))];
-  }, [products, selectedDepartment]);
-  React.useEffect(() => {
-    if (products.length > 0 && !visibleCategories.includes(selectedCategory)) setSelectedCategory('All');
-  }, [products.length, visibleCategories, selectedCategory]);
   const catalogError = useCatalogStore((s) => s.error);
   const refreshCatalog = useCatalogStore((s) => s.refresh);
   const [pullRefreshing, setPullRefreshing] = useState(false);
@@ -71,27 +63,36 @@ export default function DiscoverScreen() {
   };
 
   const results = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const base =
-      viewTab === 'saved'
+      viewTab === 'saved' && terms.length === 0
         ? products.filter((p) => wishlist.includes(p.id))
         : products;
 
     const filtered = base.filter((p) => {
+      if (terms.length > 0) {
+        const searchable = [p.name, p.subtitle, p.category].join(' ').toLowerCase();
+        return terms.every((term) => searchable.includes(term));
+      }
       const catMatch =
         selectedCategory === 'All' || p.category === selectedCategory;
       if (!catMatch) return false;
       if (selectedDepartment !== 'All' && (p.department || 'Girls') !== selectedDepartment) return false;
-      const q = query.trim().toLowerCase();
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.subtitle.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q)
-      );
+      return true;
     });
 
     return [...filtered].sort((a, b) => {
+      if (terms.length > 0) {
+        const rank = (p: Product) => {
+          const name = p.name.toLowerCase();
+          if (name.startsWith(terms[0])) return 0;
+          if (terms.every((term) => name.includes(term))) return 1;
+          if (terms.every((term) => p.category.toLowerCase().includes(term))) return 2;
+          return 3;
+        };
+        const difference = rank(a) - rank(b);
+        if (difference) return difference;
+      }
       if (sortBy === 'price-asc') return a.price - b.price;
       if (sortBy === 'price-desc') return b.price - a.price;
       if (sortBy === 'rating') return b.rating - a.rating;
@@ -145,8 +146,7 @@ export default function DiscoverScreen() {
 
       </View>
 
-      <CategoryPills categories={visibleCategories} selected={selectedCategory} onSelect={setSelectedCategory} />
-      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' ? ' saved' : ''}</Text><Text className="text-xs text-ash">{selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
+      <View className="px-5 py-3 flex-row justify-between border-b border-hairline"><Text className="text-xs text-ash">{results.length} {results.length === 1 ? 'piece' : 'pieces'}{viewTab === 'saved' && !query.trim() ? ' saved' : ''}</Text><Text className="text-xs text-ash">{query.trim() ? 'Search results' : selectedDepartment !== 'All' ? selectedDepartment : selectedCategory !== 'All' ? selectedCategory : 'All collections'}</Text></View>
       {catalogError && <AnimatedPressable onPress={() => void refreshCatalog()} className="mx-5 mt-3 self-start"><Text className="text-xs text-ash underline">Could not update products. Tap to retry.</Text></AnimatedPressable>}
 
       {/* Results Grid */}
@@ -175,7 +175,7 @@ export default function DiscoverScreen() {
             <Text className="text-xs text-ash text-center mt-1.5 leading-5">
               {viewTab === 'saved'
                 ? 'Tap the heart on any garment to curate your personal lookbook.'
-                : 'Try clearing your search or switching back to All categories.'}
+                : 'Try a different product name or clear your search.'}
             </Text>
             <AnimatedPressable
               haptic
@@ -211,7 +211,7 @@ export default function DiscoverScreen() {
         )}
         <View style={{ marginHorizontal: -20, marginTop: 20 }}><StoreFooter /></View>
       </ScrollView>
-      <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} controls={{ department: selectedDepartment, category: selectedCategory, onDepartment: setSelectedDepartment, onCategory: setSelectedCategory, saved: viewTab === 'saved', savedCount: wishlist.length, onSavedToggle: () => setViewTab((current) => current === 'saved' ? 'catalog' : 'saved'), sortLabel: sortLabel[sortBy], onSort: cycleSort }} />
+      <StoreSidebar visible={menuOpen} onClose={() => setMenuOpen(false)} controls={{ department: selectedDepartment, onDepartment: setSelectedDepartment, saved: viewTab === 'saved', savedCount: wishlist.length, onSavedToggle: () => setViewTab((current) => current === 'saved' ? 'catalog' : 'saved'), sortLabel: sortLabel[sortBy], onSort: cycleSort }} />
     </View>
   );
 }

@@ -7,15 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AnimatedPressable } from '@/components/AnimatedPressable';
 import { Text } from '@/components/AppText';
 import { EditorialIcon } from '@/components/EditorialIcon';
-import { CATEGORIES } from '@/data/catalog';
-import { ProductCategory, ProductDepartment } from '@/types/store';
+import { ProductDepartment } from '@/types/store';
 
 type Department = 'All' | ProductDepartment;
 type Controls = {
   department: Department;
-  category: ProductCategory;
   onDepartment: (value: Department) => void;
-  onCategory: (value: ProductCategory) => void;
   saved: boolean;
   savedCount: number;
   onSavedToggle: () => void;
@@ -50,8 +47,6 @@ export function StoreSidebar({ visible, onClose, controls }: { visible: boolean;
             <AnimatedPressable onPress={controls.onSort} className="py-4 border-b border-hairline flex-row items-center justify-between"><View className="flex-row items-center gap-3"><ArrowDownUp size={18} color="#1A1A1A" strokeWidth={1.4} /><Text className="text-sm text-obsidian">Sort by</Text></View><Text className="text-xs text-ash">{controls.sortLabel}</Text></AnimatedPressable>
             <Text className="text-[10px] font-medium tracking-[1.5px] text-ash mt-6 mb-3">SHOP FOR</Text>
             <View className="flex-row flex-wrap gap-2">{(['All', 'Girls', 'Women', 'Men', 'Boys', 'Kids'] as Department[]).map((value) => <AnimatedPressable key={value} onPress={() => controls.onDepartment(value)} className={`px-3 py-2 border ${controls.department === value ? 'border-obsidian' : 'border-hairline'}`}><Text className="text-xs text-obsidian">{value}</Text></AnimatedPressable>)}</View>
-            <Text className="text-[10px] font-medium tracking-[1.5px] text-ash mt-6 mb-3">CATEGORY</Text>
-            <View className="flex-row flex-wrap gap-2">{CATEGORIES.map((value) => <AnimatedPressable key={value} onPress={() => controls.onCategory(value)} className={`px-3 py-2 border ${controls.category === value ? 'border-obsidian' : 'border-hairline'}`}><Text className="text-xs text-obsidian">{value}</Text></AnimatedPressable>)}</View>
             <AnimatedPressable onPress={onClose} className="bg-obsidian h-12 mt-7 items-center justify-center"><Text className="text-sm font-medium text-white">Show results</Text></AnimatedPressable>
           </>}
           <AnimatedPressable onPress={() => navigate('/seller')} className="py-5 mt-7 border-t border-hairline flex-row items-center justify-between"><Text className="text-xs text-ash">Seller studio</Text><ArrowRight size={15} color="#777777" /></AnimatedPressable>

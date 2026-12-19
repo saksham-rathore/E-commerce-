@@ -49,7 +49,9 @@ const legacyCategoryMap: Record<string, Exclude<ProductCategory, 'All'>> = {
   Outerwear: 'Western wear',
   Hoodies: 'Western wear',
   Knitwear: 'Womens wear',
-  Trousers: 'Bottom wear',
+  Trousers: 'Jeans',
+  'Bottom wear': 'Jeans',
+  jeans: 'Jeans',
   Tees: 'Top & T-shirt',
   Accessories: 'Western wear',
 };
