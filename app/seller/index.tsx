@@ -125,7 +125,7 @@ export default function SellerScreen() {
         <View className="mt-7 flex-row items-end justify-between">
           <View><Text className="text-[10px] tracking-[2px] text-terracotta font-bold">YOUR INVENTORY</Text><Text style={{ fontFamily: 'Lastik-Regular', fontSize: 26, lineHeight: 32, color: '#1A1A1A' }}>{sellerProducts.length} products</Text></View>
         </View>
-        {!!catalogError && <AnimatedPressable onPress={refresh} className="mt-3 border-l-2 border-terracotta pl-3 py-1"><Text className="text-xs text-terracotta">Catalog unavailable. Tap to retry.</Text></AnimatedPressable>}
+        {!!catalogError && <AnimatedPressable onPress={() => void refresh()} className="mt-3 border-l-2 border-terracotta pl-3 py-1"><Text className="text-xs text-terracotta">Catalog unavailable. Tap to retry.</Text></AnimatedPressable>}
         <AnimatedPressable onPress={() => router.push('/seller/product')} className="mt-5 bg-obsidian px-5 py-4 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2"><Plus size={18} color="#FFFFFF" /><Text className="text-sm font-bold text-white">Add a product</Text></View><ArrowRight size={17} color="#FFFFFF" />
         </AnimatedPressable>

@@ -39,14 +39,14 @@ export default function RootLayout() {
   useEffect(() => {
     void refreshCatalog();
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refreshCatalog();
+      if (state === 'active') void refreshCatalog(true);
     });
     const interval = setInterval(() => {
       const visible = Platform.OS === 'web'
         ? typeof document !== 'undefined' && document.visibilityState === 'visible'
         : AppState.currentState === 'active';
-      if (visible) void refreshCatalog();
-    }, 20000);
+      if (visible) void refreshCatalog(true);
+    }, 120000);
     return () => {
       subscription.remove();
       clearInterval(interval);

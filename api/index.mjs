@@ -193,8 +193,7 @@ async function handle(request) {
   const sql = database();
   if (request.method === 'GET' && path === '/health') return json(200, { ok: true });
   if (request.method === 'GET' && path === '/products') {
-    await sql`UPDATE ss_products SET data = data - 'category' WHERE data ? 'category'`;
-    const rows = await sql`SELECT data FROM ss_products ORDER BY sort_order ASC`;
+    const rows = await sql`SELECT data - 'category' AS data FROM ss_products ORDER BY sort_order ASC`;
     return json(200, { products: rows.map((row) => row.data) });
   }
   if (request.method === 'GET' && path === '/seller/status') {

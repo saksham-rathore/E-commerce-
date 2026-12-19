@@ -13,7 +13,7 @@ interface CatalogState {
   sellerProducts: Product[];
   loading: boolean;
   error: string | null;
-  refresh: () => Promise<void>;
+  refresh: (silent?: boolean) => Promise<void>;
 }
 
 let latestRefresh = 0;
@@ -25,9 +25,9 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
   sellerProducts: [],
   loading: false,
   error: null,
-  refresh: async () => {
+  refresh: async (silent = false) => {
     const request = ++latestRefresh;
-    set({ loading: true });
+    if (!silent) set({ loading: true });
 
     if (!hydratedFromCache && !hydratedFromNetwork) {
       hydratedFromCache = true;
@@ -55,7 +55,7 @@ export const useCatalogStore = create<CatalogState>((set, get) => ({
     } catch (error) {
       if (request !== latestRefresh) return;
       useStore.getState().syncBagWithCatalog(get().products);
-      set({ loading: false, error: error instanceof Error ? error.message : 'Could not load seller products.' });
+      set({ loading: false, ...(silent ? {} : { error: error instanceof Error ? error.message : 'Could not load seller products.' }) });
     }
   },
 }));
