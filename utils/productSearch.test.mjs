@@ -9,13 +9,14 @@ const product = {
   tags: ['summer', 'casual'],
 };
 
-test('customer search matches name, description, and tags without category data', () => {
+test('customer search matches name and short line only', () => {
   assert.equal(matchesProductSearch(product, searchTerms('cotton')), true);
-  assert.equal(matchesProductSearch(product, searchTerms('warm')), true);
-  assert.equal(matchesProductSearch(product, searchTerms('SUMMER')), true);
-  assert.equal(matchesProductSearch(product, searchTerms('cotton summer')), true);
+  assert.equal(matchesProductSearch(product, searchTerms('favourite')), true);
+  assert.equal(matchesProductSearch(product, searchTerms('warm')), false);
+  assert.equal(matchesProductSearch(product, searchTerms('SUMMER')), false);
+  assert.equal(matchesProductSearch(product, searchTerms('cotton favourite')), true);
   assert.equal(matchesProductSearch(product, searchTerms('jeans')), false);
   assert.equal(matchesProductSearch({ ...product, tags: undefined }, searchTerms('summer')), false);
   assert.equal(productSearchRank(product, searchTerms('cotton')), 0);
-  assert.equal(productSearchRank(product, searchTerms('summer')), 2);
+  assert.equal(productSearchRank(product, searchTerms('favourite')), 2);
 });

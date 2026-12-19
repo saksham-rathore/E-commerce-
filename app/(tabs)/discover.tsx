@@ -114,7 +114,7 @@ export default function DiscoverScreen() {
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Search names, descriptions, tags"
+            placeholder="Search products by name or short line"
             placeholderTextColor="#777777"
             className="flex-1 ml-2 px-2 py-2.5 text-[14px] text-obsidian"
           />
