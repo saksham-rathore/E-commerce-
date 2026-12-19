@@ -53,8 +53,11 @@ export default function HomeScreen() {
       if (!value) router.push('/onboarding');
     }).catch(() => {});
   }, [router]);
-  const selection = useMemo(() => products.filter((product) => product.featured).slice(0, 4), [products]);
-  const rows = [selection.slice(0, 2), selection.slice(2, 4)];
+  const rows = useMemo(() => {
+    const pairs = [];
+    for (let index = 0; index < products.length; index += 2) pairs.push(products.slice(index, index + 2));
+    return pairs;
+  }, [products]);
   const go = (path: '/(tabs)/discover' | '/(tabs)/bag' | '/(tabs)/profile' | '/seller', department?: ProductDepartment) => {
     setMenuOpen(false);
     if (department) router.push({ pathname: '/(tabs)/discover', params: { department } });
@@ -88,7 +91,7 @@ export default function HomeScreen() {
       </Animated.View>
       <View className="px-5 pt-7 pb-5 flex-row justify-between items-end"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Explore the edit</Text><AnimatedPressable onPress={() => go('/(tabs)/discover')} className="border-b border-black pb-1"><Text style={{ fontFamily: face, fontSize: 12, color: '#1A1A1A' }}>View all</Text></AnimatedPressable></View>
       <View className="px-5 flex-row flex-wrap justify-between">{departments.map((item) => <AnimatedPressable key={item.label} onPress={() => go('/(tabs)/discover', item.value)} style={{ width: '48%', marginBottom: 24 }}><Image source={typeof item.image === 'string' ? { uri: item.image } : item.image} style={{ width: '100%', aspectRatio: 0.82, backgroundColor: '#ECECEC' }} contentFit="cover" contentPosition="top" priority="high" transition={90} /><View className="flex-row items-center justify-between pt-3"><Text style={{ fontFamily: face, fontSize: 14, color: '#1A1A1A' }}>{item.label}</Text><ArrowRight size={15} color="#1A1A1A" /></View></AnimatedPressable>)}</View>
-      <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>Selected for you</Text></View>
+      <View className="px-5 pt-3 pb-5"><Text style={{ fontFamily: faceMedium, fontSize: 20, color: '#1A1A1A' }}>All products</Text></View>
       <View className="px-5 gap-7">{rows.map((row, index) => row.length > 0 && <View key={index} className="flex-row gap-3.5">{row.map((product, column) => <ProductCard key={product.id} product={product} index={index * 2 + column} minimal isWishlisted={wishlist.includes(product.id)} onPress={() => router.push(`/product/${product.id}`)} onToggleWishlist={() => toggleWishlist(product.id)} />)}</View>)}</View>
       <StoreFooter />
     </Animated.ScrollView>
